@@ -583,6 +583,7 @@ body.col-resizing-active,body.col-resizing-active *{cursor:col-resize !important
 </style>
 <script src="panel-security.js?v=20261125-1"></script>
 <script src="pk-purchase-documents.js?v=20261208-1"></script>
+<script src="pk-realization-report.js?v=20261208-1"></script>
 <script src="mps-planning-v2.js?v=20261208-3"></script>
 </head>
 <body>
@@ -2493,6 +2494,7 @@ async function openPKProcurementDetail(pkId, poId, selectedTab='materials') {
         <button class="btn" data-pk-purchase-tab="orders" onclick="pkPurchaseTab('orders')">Pembelian</button>
         <button class="btn" data-pk-purchase-tab="budget" onclick="pkPurchaseTab('budget')">Budget PK</button>
         <button class="btn" data-pk-purchase-tab="legacy" onclick="pkPurchaseTab('legacy')">Histori Lama</button>
+        <button class="btn" onclick="openPKRealizationReport('${pk.id}','${_pkProcCurrent.poId}')">Laporan Realisasi PK</button>
       </div>
       <div data-pk-purchase-panel="materials">${pkMaterialStatusHtml(_pkProcCurrent)}</div>
       <div data-pk-purchase-panel="orders" style="display:none">${pkPurchaseOrdersHtml(_pkProcCurrent)}</div>
@@ -6141,7 +6143,7 @@ async function openPODetail(id) {
       <div style="font-size:12px;color:var(--text2)">Pengajuan: <strong>${fmtRp(k.nilai_pengajuan)}</strong>${k.nilai_realisasi ? ' &middot; Realisasi: ' + fmtRp(k.nilai_realisasi) : ''} &middot; ${fmtDate(k.tgl_pengajuan)} &middot; <span style="color:var(--text3)">${nItems} item</span></div>
       ${can('pk_procurement_view') && nItems ? `<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div class="pk-proc-progress" style="flex:1"><span style="width:${proc.progress}%"></span></div><span style="font-size:11px;color:var(--text3);white-space:nowrap">${proc.progress}% · ${proc.counts['Diserahkan']||0}/${nItems} diserahkan</span></div>` : ''}
       ${(can('po_pk') || can('pk_procurement_view')) ? `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-        ${can('pk_procurement_view') ? `<button class="btn btn-sm btn-coral" onclick="openPKProcurementDetail('${k.id}','${p.id}')">📦 Kontrol Pengadaan</button>` : ''}
+        ${can('pk_procurement_view') ? `<button class="btn btn-sm btn-coral" onclick="openPKProcurementDetail('${k.id}','${p.id}')">📦 Kontrol Pengadaan</button><button class="btn btn-sm" onclick="openPKRealizationReport('${k.id}','${p.id}')">Laporan Realisasi PK</button>` : ''}
         ${can('po_pk') ? `<button class="btn btn-sm" onclick="openPKItemsModal('${k.id}','${p.id}')">📋 Item &amp; Cetak PDF</button>
         <button class="btn btn-sm" onclick="openPKStatusModal('${k.id}','${p.id}')">Update Status</button>
         <button class="btn btn-sm" onclick="openPOPKForm('${p.id}','${k.id}')">Edit Header</button>
