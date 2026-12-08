@@ -34,14 +34,16 @@ function schedule(po,acts,today=asOf(),mode='asap'){
     if(a.status!=='na'){
       if(!has(f))unknown.push(a.name);
       else {
-        if(a.status!=='ready'&&f<today){warnings.push(a.name+': ETA lewat, belum ready');f=today;}
-        if(has(fs)&&fs>f){warnings.push(a.name+': tanggal selesai sebelum mulai');unknown.push(a.name);f=null;}
+        if(a.status!=='ready'&&f<today){warnings.push(a.name+': ETA lewat, belum ready; perbarui ETA');unknown.push(a.name);f=null;}
+        if(has(fs)&&has(f)&&fs>f){warnings.push(a.name+': tanggal selesai sebelum mulai');unknown.push(a.name);f=null;}
         if(has(f))readyDates.push(f);
       }
     }
     out.push({a,bs:has(need)&&a.status!=='na'?need-d:null,be:has(need)&&a.status!=='na'?need:null,fs,fe:f});
   }
-  const earliest=Math.max(today,has(received)?received:today,...readyDates);
+  if(has(need)&&has(received)&&need<received)warnings.push('Baseline mulai produksi mendahului PO receive');
+ if(has(need)&&need<today&&unknown.length)warnings.push('Batas material ready telah lewat');
+ const earliest=Math.max(today,has(received)?received:today,...readyDates);
   fc=unknown.length?null:(mode==='baseline'&&has(need)?Math.max(earliest,need):earliest);
   for(const a of work){
     const d=dur(a),s=dateNum(a.start),e=dateNum(a.end);
@@ -57,10 +59,10 @@ function schedule(po,acts,today=asOf(),mode='asap'){
   }
   // A missing material or actual date must not yield a committed delivery forecast.
   const forecast=unknown.length?null:fc;
-  return {due,received,need,total,forecast,unknown,warnings,rows:out,late:has(due)&&has(forecast)?forecast-due:null};
+  return {due,received,need,total,forecast,unknown,warnings,rows:out,late:has(due)&&has(forecast)?forecast-due:null,today};
 }
 window.SAEMpsCalc=schedule;
-let poList=[],plans={},drafts={},dirty=new Set(),open=new Set(),filter='planned',query='',scale='week',mode='asap',host=null,editable=false,loading=false,notice='';
+let poList=[],plans={},drafts={},dirty=new Set(),open=new Set(),filter='planned',query='',scale='week',mode='asap',host=null,editable=false,loading=false,notice='',actorId=null;
 const active=p=>!['selesai','cancelled','batal','dibatalkan'].includes(String(p.status||'').toLowerCase());
 const title=p=>drafts[p.id]?.label||plans[p.id]?.label||[p.project_name,p.customer_name].filter(Boolean).join(' · ')||p.no_project||'Project';
 const qty=p=>(p.po_items||[]).filter(x=>x.is_produksi&&!/^(battery|baterai|rak baterai)$/i.test(x.category||'')).reduce((s,x)=>s+(Number(x.qty)||0),0);
@@ -74,17 +76,18 @@ const el=document.createElement('style');el.id='sae-mps-css';el.textContent=
 '#mpsRoot{font-size:13px} #mpsRoot *{box-sizing:border-box} .mps-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:10px 0} .mps-tools input,.mps-tools select,.mps-edit input,.mps-edit select{background:var(--surface,#fff);color:var(--text,#172033);border:1px solid var(--border,#dce2ea);border-radius:5px;padding:6px;min-height:32px;font:inherit} .mps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:12px 0} .mps-kpi,.mps-box{border:1px solid var(--border,#dce2ea);background:var(--surface,#fff);border-radius:9px;padding:12px} .mps-kpi strong{display:block;font-size:22px;margin-top:4px} .mps-muted{font-size:11px;color:var(--text3,#64748b)} .mps-scroll{overflow:auto;max-width:100%;border:1px solid var(--border,#dce2ea);border-radius:8px} .mps-grid{display:grid;align-items:stretch;width:max-content;min-width:100%} .mps-left{position:sticky;left:0;z-index:2;background:var(--surface,#fff);padding:6px 8px;border-right:1px solid var(--border,#dce2ea);border-bottom:1px solid var(--border,#dce2ea);overflow:hidden} .mps-track{position:relative;min-height:32px;border-bottom:1px solid var(--border,#dce2ea);background-image:repeating-linear-gradient(to right,transparent,transparent calc(var(--tick) - 1px),rgba(128,128,128,.15) calc(var(--tick) - 1px),rgba(128,128,128,.15) var(--tick));overflow:hidden} .mps-bar{position:absolute;border-radius:3px;height:8px;top:5px;opacity:.38;min-width:3px} .mps-bar.forecast{height:10px;top:17px;opacity:1} .mps-marker{position:absolute;top:0;bottom:0;width:1px;background:#c44;z-index:1;pointer-events:none} .mps-tick{position:absolute;top:8px;font-size:10px;padding-left:3px;white-space:nowrap} .mps-project{font-weight:650;background:var(--surface2,#edf2f7)} .mps-edit{margin:14px 0} .mps-edit table{border-collapse:collapse;width:100%;min-width:1080px} .mps-edit th,.mps-edit td{border-bottom:1px solid var(--border,#dce2ea);padding:6px;vertical-align:middle;text-align:left} .mps-edit th{font-size:11px;color:var(--text3,#64748b);white-space:nowrap} .mps-edit input[data-field=name]{width:176px} .mps-edit input[data-field=days]{width:60px} .mps-edit input[data-field=note]{width:180px} .mps-edit input[type=date]{width:126px} .mps-edit select{max-width:160px} .mps-status{font-size:11px;font-weight:650} .mps-bad{color:#c04f49} .mps-good{color:#19805b} .mps-warn{color:#ab771b} .mps-project-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap} .mps-project-head strong{font-size:15px} .mps-project-head .spacer{flex:1} .mps-note{padding:9px;background:var(--surface2,#f4f6fa);border-radius:6px;margin:8px 0} @media print{.mps-tools,.mps-edit,.mps-no-print{display:none!important}.mps-scroll{overflow:visible}.mps-left{position:static}.mps-grid{font-size:9px}}';
 document.head.appendChild(el);
 }
-function stateText(s){if(!has(s.forecast))return ['TBD · '+s.unknown.length+' kendala','mps-warn'];if(!has(s.due))return ['Target belum ada','mps-warn'];if(s.late>0)return ['Terlambat '+s.late+' hari','mps-bad'];return [s.late===0?'Tanpa buffer':'Buffer '+(-s.late)+' hari',s.late===0?'mps-warn':'mps-good'];}
+function stateText(s){if(!has(s.forecast))return ['TBD · '+s.unknown.length+' kendala',has(s.need)&&s.need<=s.today?'mps-bad':'mps-warn'];if(!has(s.due))return ['Target belum ada','mps-warn'];if(s.late>0)return ['Terlambat '+s.late+' hari','mps-bad'];return [s.late===0?'Tanpa buffer':'Buffer '+(-s.late)+' hari',s.late===0?'mps-warn':'mps-good'];}
 function bar(x,start,end,color,cls,label,origin,px){
 if(!has(start)||!has(end)||end<start)return '';
 const left=(start-origin)*px,width=Math.max(4,(end-start)*px);
 return '<span class="mps-bar '+cls+'" title="'+esc(label)+'" style="left:'+left+'px;width:'+width+'px;background:'+color+'"></span>';
 }
-function render(){
+function render(preserve=false){
 if(!host||!host.isConnected)return;
+const scrolls=Array.from(host.querySelectorAll('.mps-scroll'),e=>[e.scrollLeft,e.scrollTop]);
 const list=selected(),today=asOf();
 const entries=list.map(p=>({p,d:getDraft(p),s:schedule(p,getDraft(p).activities,today,mode)}));
-const dates=[today];for(const {s} of entries){for(const n of [s.due,s.need,s.forecast,...s.rows.flatMap(r=>[r.bs,r.be,r.fs,r.fe])])if(has(n))dates.push(n);}
+const dates=[today];for(const {s} of entries){for(const n of [s.received,s.due,s.need,s.forecast,...s.rows.flatMap(r=>[r.bs,r.be,r.fs,r.fe])])if(has(n))dates.push(n);}
 let origin=Math.min(...dates);let last=Math.max(...dates)+8;const tick=scale==='day'?1:7;
 if(scale==='week')origin-=((origin+3)%7+7)%7;
 const px=scale==='day'?22:Math.max(3,56/7), width=Math.max(420,(last-origin)*px);
@@ -95,7 +98,7 @@ let gantt=ganttStart+chartRow('<b>Project / aktivitas</b>',ticks,'mps-project');
 for(const {p,d,s} of entries){
  const st=stateText(s),isOpen=open.has(p.id);
  const mark=(n,color,label)=>has(n)?'<span title="'+esc(label)+'" style="position:absolute;left:'+((n-origin)*px-3)+'px;top:11px;width:8px;height:8px;transform:rotate(45deg);background:'+color+'"></span>':'';
- gantt+=chartRow('<button class="btn btn-ghost btn-sm" data-act="toggle" data-id="'+p.id+'">'+(isOpen?'▾':'▸')+'</button> '+esc(title(p))+' <span class="mps-muted">('+qty(p)+')</span>',bar(null,s.need,s.due,colors.work,'','Baseline '+fmtRange(s.need,s.due),origin,px)+bar(null,s.rows.find(r=>r.a.kind==='work')?.fs,s.forecast,colors.work,'forecast','Forecast',origin,px)+mark(s.due,colors.delivery,'Target '+short(s.due))+mark(s.forecast,colors.ready,'Forecast '+short(s.forecast)),'mps-project');
+ gantt+=chartRow('<button class="btn btn-ghost btn-sm" data-act="toggle" data-id="'+p.id+'">'+(isOpen?'▾':'▸')+'</button> '+esc(title(p))+' <span class="mps-muted">('+qty(p)+')</span>',bar(null,s.need,s.due,colors.work,'','Baseline '+fmtRange(s.need,s.due),origin,px)+bar(null,s.rows.find(r=>r.a.kind==='work')?.fs,s.forecast,colors.work,'forecast','Forecast',origin,px)+mark(s.received,'#64748b','PO receive '+short(s.received))+mark(s.due,colors.delivery,'Target '+short(s.due))+mark(s.forecast,colors.ready,'Forecast '+short(s.forecast)),'mps-project');
  if(isOpen)for(const r of s.rows){
  const c=r.a.kind==='material'?(r.a.status==='ready'?colors.ready:r.a.status==='hold'?colors.hold:colors.material):/qc|testing|fat/i.test(r.a.name)?colors.qc:colors.work;
  gantt+=chartRow('<span style="padding-left:18px">'+esc(r.a.name)+'</span> <span class="mps-muted">'+esc(r.a.kind==='material'?(statuses.material.find(x=>x[0]===r.a.status)?.[1]||''):'')+'</span>',bar(null,r.bs,r.be,c,'','Plan '+fmtRange(r.bs,r.be,r.a.kind==='material'),origin,px)+bar(null,r.fs,r.fe,c,'forecast','Forecast '+fmtRange(r.fs,r.fe,r.a.kind==='material'),origin,px));
@@ -111,14 +114,29 @@ return '<tr data-id="'+p.id+'" data-i="'+i+'"><td>'+input('name',a.name)+'</td><
 }).join('');
 return '<section class="mps-box mps-edit" data-id="'+p.id+'"><div class="mps-project-head"><strong>'+esc(title(p))+'</strong><span class="mps-muted">'+esc(p.no_project||'')+' · '+qty(p)+' panel</span><span class="spacer"></span><span class="mps-status '+st[1]+'">'+esc(st[0])+'</span>'+(editable?'<button class="btn btn-primary btn-sm" data-act="save" data-id="'+p.id+'" '+(!dirty.has(p.id)&&plans[p.id]?'disabled':'')+'>Simpan '+(dirty.has(p.id)?'*':'')+'</button>':'')+'</div><div class="mps-tools"><span>PO receive: <b>'+esc(p.tgl_po||'TBD')+'</b></span><span>Delivery: <b>'+esc(p.tgl_target_kirim||'TBD')+'</b></span><span>Material required: <b>'+esc(dateISO(s.need)||'TBD')+'</b></span><span>Forecast: <b>'+esc(dateISO(s.forecast)||'TBD')+'</b></span></div><div class="mps-tools"><label>Nama tampilan '+input('label',d.label)+'</label></div><div class="mps-scroll"><table><thead><tr><th>Aktivitas</th><th>Tipe</th><th>Hari</th><th>Status</th><th>Release / mulai</th><th>ETA / selesai</th><th>Baseline</th><th>Forecast</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(editable?'<div class="mps-tools"><button class="btn btn-ghost btn-sm" data-act="add-material" data-id="'+p.id+'">+ Material</button><button class="btn btn-ghost btn-sm" data-act="add-work" data-id="'+p.id+'">+ Aktivitas produksi</button></div>':'')+(s.unknown.length?'<div class="mps-note mps-warn">Forecast belum lengkap: '+esc(s.unknown.join(', '))+'</div>':'')+(s.warnings.length?'<div class="mps-note mps-warn">'+esc(s.warnings.join(' · '))+'</div>':'')+'</section>';
 }).join('');
-host.innerHTML='<div class="mps-tools"><select id="mpsFilter">'+selectOpts([['planned','Project MPS tersimpan'],['active','Seluruh PO aktif'],['all','Semua PO sistem']],filter)+'</select><input id="mpsQuery" placeholder="Cari project / PO" value="'+esc(query)+'"><select id="mpsScale">'+selectOpts([['week','Mingguan'],['day','Harian']],scale)+'</select><select id="mpsMode">'+selectOpts([['asap','Forecast: mulai secepatnya'],['baseline','Forecast: mengikuti baseline']],mode)+'</select><button class="btn btn-ghost btn-sm" data-act="expand">Buka semua</button><button class="btn btn-ghost btn-sm" data-act="collapse">Tutup semua</button><button class="btn btn-ghost btn-sm" data-act="refresh">Refresh PO</button><button class="btn btn-ghost btn-sm" data-act="print">Cetak</button></div>'+
+const html='<div id="mpsDash"><div class="mps-tools"><select id="mpsFilter">'+selectOpts([['planned','Project MPS tersimpan'],['active','Seluruh PO aktif'],['all','Semua PO sistem']],filter)+'</select><input id="mpsQuery" placeholder="Cari project / PO" value="'+esc(query)+'"><select id="mpsScale">'+selectOpts([['week','Mingguan'],['day','Harian']],scale)+'</select><select id="mpsMode">'+selectOpts([['asap','Forecast: mulai secepatnya'],['baseline','Forecast: mengikuti baseline']],mode)+'</select><button class="btn btn-ghost btn-sm" data-act="expand">Buka semua</button><button class="btn btn-ghost btn-sm" data-act="collapse">Tutup semua</button><button class="btn btn-ghost btn-sm" data-act="refresh">Refresh PO</button><button class="btn btn-ghost btn-sm" data-act="print">Cetak</button></div>'+
 '<div class="mps-kpis">'+[['Project',entries.length],['Panel',entries.reduce((n,x)=>n+qty(x.p),0)],['Forecast belum pasti',entries.filter(x=>!has(x.s.forecast)).length],['Forecast terlambat',entries.filter(x=>x.s.late>0).length]].map(x=>'<div class="mps-kpi"><span class="mps-muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div>'+
-'<div class="mps-note">PO receive & target delivery mengikuti data PO sistem (tidak diubah oleh MPS). Hari kalender, tanpa buffer transportasi/libur/kapasitas. Material paralel; aktivitas produksi berurutan. Batang tipis = baseline; batang tebal = forecast. Berlian merah = target, hijau = forecast; garis merah = hari ini. '+(editable?'Edit lalu Simpan per project.':'Akses baca saja.')+'</div>'+
+'<div class="mps-note">PO receive & target delivery mengikuti data PO sistem (tidak diubah oleh MPS). Hari kalender, tanpa buffer transportasi/libur/kapasitas. Material paralel; aktivitas produksi berurutan. Batang tipis = baseline; batang tebal = forecast. Berlian abu-abu = PO receive, merah = target, hijau = forecast; garis merah = hari ini. '+(editable?'Edit lalu Simpan per project.':'Akses baca saja.')+'</div>'+
 (notice?'<div class="mps-note">'+esc(notice)+'</div>':'')+
 '<div class="mps-scroll" style="margin-bottom:12px"><table style="border-collapse:collapse;width:100%;min-width:760px"><thead><tr style="text-align:left"><th style="padding:9px">Project</th><th>PO receive</th><th>Qty</th><th>Material required</th><th>Target delivery</th><th>Forecast delivery</th><th>Risiko</th></tr></thead><tbody>'+
 entries.map(({p,s})=>{const st=stateText(s);return '<tr><td style="padding:8px;border-top:1px solid var(--border)"><button class="btn btn-ghost btn-sm" data-act="toggle" data-id="'+p.id+'">'+(open.has(p.id)?'▾':'▸')+' '+esc(title(p))+'</button><div class="mps-muted">'+esc(p.no_project||'')+' · '+esc(p.status||'')+(plans[p.id]?'':' · Belum ada MPS')+(dirty.has(p.id)?' · Belum disimpan':'')+'</div></td><td>'+esc(p.tgl_po||'TBD')+'</td><td>'+qty(p)+'</td><td>'+esc(dateISO(s.need)||'TBD')+'</td><td>'+esc(p.tgl_target_kirim||'TBD')+'</td><td>'+esc(dateISO(s.forecast)||'TBD')+'</td><td class="'+st[1]+'">'+esc(st[0])+'</td></tr>';}).join('')+'</tbody></table></div>'+
-gantt+'<div class="mps-muted" style="margin:10px 0">Klik project untuk membuka editor. Tanggal release material yang masih tertahan merupakan skenario; ETA/selesai bisa diisi langsung. Status Ready tanpa tanggal berarti diketahui tersedia hari ini. Tanggal selesai aktivitas produksi adalah batas akhir eksklusif (mulai aktivitas berikutnya).</div>'+editors+
-(!entries.length?'<div class="mps-note">Tidak ada project pada filter ini. Pilih Seluruh PO aktif untuk mulai menyusun MPS.</div>':'');
+gantt+'<div class="mps-muted" style="margin:10px 0">Klik project untuk membuka editor. Tanggal release material yang masih tertahan merupakan skenario; ETA/selesai bisa diisi langsung. Status Ready tanpa tanggal berarti diketahui tersedia hari ini. Tanggal selesai aktivitas produksi adalah batas akhir eksklusif (mulai aktivitas berikutnya).</div></div><div id="mpsEditors">'+editors+
+(!entries.length?'<div class="mps-note">Tidak ada project pada filter ini. Pilih Seluruh PO aktif untuk mulai menyusun MPS.</div>':'')+'</div>';
+if(preserve&&host.querySelector('#mpsEditors')){
+  const temp=document.createElement('div');temp.innerHTML=html;
+  host.querySelector('#mpsDash').innerHTML=temp.querySelector('#mpsDash').innerHTML;
+  const old=host.querySelectorAll('#mpsEditors .mps-edit'),fresh=temp.querySelectorAll('#mpsEditors .mps-edit');
+  if(old.length!==fresh.length){host.innerHTML=html;}else{
+    old.forEach((box,i)=>{const next=fresh[i];
+      const head=box.querySelector('.mps-project-head'),nh=next.querySelector('.mps-project-head');head.querySelector('strong').textContent=nh.querySelector('strong').textContent;const badge=head.querySelector('.mps-status'),nb=nh.querySelector('.mps-status');badge.className=nb.className;badge.textContent=nb.textContent;const saveBtn=head.querySelector('[data-act=save]'),nextBtn=nh.querySelector('[data-act=save]');if(saveBtn&&nextBtn){saveBtn.disabled=nextBtn.disabled;saveBtn.textContent=nextBtn.textContent;}
+      box.querySelector('.mps-tools').innerHTML=next.querySelector('.mps-tools').innerHTML;
+      const a=box.querySelectorAll('tbody tr'),b=next.querySelectorAll('tbody tr');
+      a.forEach((tr,j)=>{if(b[j]){tr.cells[6].innerHTML=b[j].cells[6].innerHTML;tr.cells[7].innerHTML=b[j].cells[7].innerHTML;}});
+      box.querySelectorAll('.mps-note').forEach(e=>e.remove());next.querySelectorAll('.mps-note').forEach(e=>box.appendChild(e.cloneNode(true)));
+    });
+  }
+}else host.innerHTML=html;
+Array.from(host.querySelectorAll('.mps-scroll')).forEach((e,i)=>{if(scrolls[i]){e.scrollLeft=scrolls[i][0];e.scrollTop=scrolls[i][1];}});
 }
 async function load(){
  if(loading)return;loading=true;
@@ -158,8 +176,8 @@ function onChange(ev){
  if(field==='kind'){a.status=a.kind==='material'?'hold':'plan';a.start='';a.end='';}
  }
  dirty.add(id);
- // Keep focus stable until the next explicit edit; redraw the complete timeline after change.
- render();
+ // Update calculated cells and timeline without replacing editable inputs on blur.
+ render(field!=='kind');
 }
 function onClick(ev){
  const btn=ev.target.closest('[data-act]');if(!btn||btn.disabled)return;
@@ -183,6 +201,7 @@ function onClick(ev){
 window.renderMPSModule=function(){
  const main=document.getElementById('mainContent');
  if(!currentUser||!can('po_view')){main.textContent='Akses MPS tidak tersedia.';return;}
+ if(actorId!==currentUser.id){actorId=currentUser.id;poList=[];plans={};drafts={};dirty.clear();open.clear();filter='planned';query='';notice='';}
  editable=['owner','admin','direktur'].includes(currentUser.role);
  style();
  main.innerHTML='<div class="topbar"><button class="btn btn-ghost btn-sm icon-only" onclick="openSidebar()">☰</button><div><div class="page-title">Master Production Schedule</div><div class="page-sub">Production & Material Planning · SAE</div></div></div><div class="page-body" id="mpsRoot"></div>';
