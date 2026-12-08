@@ -583,6 +583,7 @@ body.col-resizing-active,body.col-resizing-active *{cursor:col-resize !important
 </style>
 <script src="panel-security.js?v=20261125-1"></script>
 <script src="pk-purchase-documents.js?v=20261208-1"></script>
+<script src="mps-planning.js?v=20261208-1"></script>
 </head>
 <body>
 
@@ -826,7 +827,7 @@ function startApp() {
   document.getElementById('appShell').style.display = 'block';
   buildSidebar();
   // default module
-  switchModule('home');
+  switchModule(location.hash === '#mps' && can('po_view') ? 'mps' : 'home');
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -854,6 +855,7 @@ function buildSidebar() {
   if (can('statistik') || can('po_manage')) nav += navItem('statistik', statIcon(), 'Dashboard Statistik', '');
   if (can('assign') || can('po_manage')) nav += navItem('assign', assignIcon(), 'Assign', 'nbASSIGN');
   if (can('teknisi') || can('po_manage')) nav += navItem('produksi', prodIcon(), 'Produksi', 'nbPROD');
+  if (can('po_view')) nav += navItem('mps', statIcon(), 'Master Production Schedule', '');
   if (can('service_view')) nav += navItem('service', svcIcon(), 'Service', 'nbSVC');
   if (can('kb_view')) nav += navItem('kb', kbIcon(), 'Knowledge Base', '');
   if (can('bom_view')) nav += navItem('bom', bomIcon(), 'Tools BOM', '');
@@ -912,6 +914,7 @@ function switchModule(mod) {
   else if (mod === 'statistik') renderStatistikModule();
   else if (mod === 'assign') renderAssignModule();
   else if (mod === 'produksi') renderProduksiModule();
+  else if (mod === 'mps') renderMPSModule();
   else if (mod === 'service') renderServiceModule();
   else if (mod === 'kb') renderKBModule();
   else if (mod === 'bom') renderBOMModule();
