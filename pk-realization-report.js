@@ -35,17 +35,17 @@ async function openPKRealizationReport(pkId,poId) {
   const s=pkRealizationState;
   closeModal('pkRealizationReport');
   openModal(`<div class="modal" style="width:min(96vw,1100px);max-width:1100px"><div class="modal-header"><div><h2>Laporan Realisasi PK</h2><div style="font-size:14px;color:var(--text3)">${escapeHtml(pk.no_pk||pk.id)} · ${escapeHtml(po.project_name||pk.keperluan||'')}</div></div><button class="btn btn-ghost" onclick="closeModal('pkRealizationReport')">✕</button></div><div class="modal-body">
-   <div style="font-size:14px;color:var(--text3)">Laporan dikelompokkan per vendor dan barang. Nilai PK berasal dari item pengajuan; realisasi berasal dari nilai beli bersih setelah diskon, biaya dan pembatalan, terpisah dari pembayaran/DP. Sumber dana tidak otomatis menentukan item PK. Anggaran barang sejenis dibagi menurut jumlah barang; anggaran paket/pengganti dibagi proporsional nilai beli dan dapat disesuaikan manual. Pemetaan dapat disimpan; baris manual hanya berlaku pada laporan ini.</div>
+   <div style="font-size:14px;color:var(--text3)">Laporan dikelompokkan per item pengajuan PK, dengan rincian vendor dan barang di bawahnya. Nilai PK berasal dari item pengajuan; realisasi berasal dari nilai beli bersih setelah diskon, biaya dan pembatalan, terpisah dari pembayaran/DP. Sumber dana tidak otomatis menentukan item PK. Anggaran dan selisih ditampilkan sekali pada item PK; rincian vendor menampilkan nilai beli. Pemetaan dapat disimpan; baris manual hanya berlaku pada laporan ini.</div>
    <div class="form-grid">${[
     ['pkRealNo','No. Laporan',pk.no_pk||pk.id],['pkRealDiv','Divisi',''],['pkRealProject','Proyek',po.project_name||pk.keperluan||''],['pkRealRef','Reff No.',po.no_project||po.no_po||''],['pkRealCity','Kota','Bekasi'],['pkRealBy','Diajukan oleh',currentUser?.full_name||''],['pkRealApproved','Disetujui oleh','']
    ].map(([id,label,val])=>`<div class="form-row"><label for="${id}">${label}</label><input id="${id}" value="${escapeHtml(val)}" maxlength="180"></div>`).join('')}
    <div class="form-row"><label for="pkRealDate">Tanggal laporan</label><input type="date" id="pkRealDate" value="${today()}"></div></div>
-   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>Rincian per Vendor dan Barang</strong><button class="btn btn-sm" onclick="pkRealizationAddRow()">+ Baris Manual</button>${can('pk_procurement_manage')?'<button class="btn btn-sm" id="pkRealSaveMappings" onclick="savePKRealizationMappings()">Simpan Pemetaan</button>':''}</div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>Rincian per Item PK</strong><button class="btn btn-sm" onclick="pkRealizationAddRow()">+ Baris Manual</button>${can('pk_procurement_manage')?'<button class="btn btn-sm" id="pkRealSaveMappings" onclick="savePKRealizationMappings()">Simpan Pemetaan</button>':''}</div>
    <div id="pkRealRows" class="table-wrap" style="overflow:auto;max-height:42vh"></div>
    <div id="pkRealSummary" role="status" style="font-size:15px"></div>
    <div style="font-size:14px;color:var(--text3)">${orders.filter(o=>!s.rows.some(r=>r.orderId===o.id)).length} order tanpa barang aktif tidak masuk realisasi. Pembayaran dan refund kas tidak digunakan sebagai nilai beli. Histori lama yang hanya memiliki nilai pembayaran perlu dilengkapi nilai pembeliannya.</div>
    <div class="form-row"><label for="pkRealNote">Catatan laporan (opsional)</label><textarea id="pkRealNote" maxlength="1500" placeholder="Misalnya: realisasi sementara; dokumen yang masih ditunggu..."></textarea></div>
-   <strong>Lampiran untuk PDF Bundle</strong><div style="font-size:14px;color:var(--text3)">Urutan lampiran mengikuti urutan transaksi laporan. Dokumen order yang tidak dipilih tidak ikut bundle. PDF dan foto digabung menjadi satu PDF.</div>
+   <strong>Lampiran untuk PDF Bundle</strong><div style="font-size:14px;color:var(--text3)">Urutan lampiran mengikuti urutan item PK dan transaksi laporan. Dokumen order yang tidak dipilih tidak ikut bundle. PDF dan foto digabung menjadi satu PDF.</div>
    <div id="pkRealDocs" style="display:grid;gap:7px"></div>
    <div class="form-row"><label for="pkRealLocal">Tambahkan lampiran dari perangkat</label><input type="file" id="pkRealLocal" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" onchange="pkRealizationAddFiles(this)"><small style="font-size:14px">Maksimal 10 MB per file; file tambahan hanya digunakan untuk PDF ini.</small></div>
    <div id="pkRealStatus" role="status" style="font-size:14px;white-space:pre-wrap"></div>
@@ -59,11 +59,11 @@ function pkRealizationRenderRows() {
  s.report=pkRealizationCurrentReport(s);
  const idx=new Map(s.rows.map((r,i)=>[r.id,i]));
  const options=(r)=>'<option value="">Belum dipetakan</option><option value="__outside__" '+(r.itemId==='__outside__'?'selected':'')+'>Tambahan di luar pengajuan (PK Rp0)</option>'+s.items.map(it=>'<option value="'+it.id+'" '+(String(r.itemId)===String(it.id)?'selected':'')+'>'+escapeHtml(it.component_name)+' · Rp'+pkRealizationMoney(pkRealizationItemBudget(it)/100)+'</option>').join('');
- const body=s.report.groups.map(g=>`<tr data-pk-real-group><td colspan="2" style="font-weight:700;background:var(--surface2)">${escapeHtml(g.vendor)}${g.unmapped?' · '+g.unmapped+' barang belum dipetakan':''}</td><td style="font-weight:700;text-align:right">${pkRealizationMoney(g.pk)}</td><td style="font-weight:700;text-align:right">${g.missing?'Belum lengkap':pkRealizationMoney(g.amount)}</td><td style="font-weight:700;text-align:right">${g.unmapped?'—':pkRealizationMoney(g.difference)}</td></tr>`+g.rows.map(r=>{
-  if(r.virtual)return `<tr><td></td><td style="padding-left:20px">${escapeHtml(r.description)}<small style="display:block;font-size:13px;color:var(--text3)">${escapeHtml(r.reference)}</small></td><td style="text-align:right">${pkRealizationMoney(r.pk)}</td><td style="text-align:right">0</td><td style="text-align:right">${pkRealizationMoney(r.pk)}</td></tr>`;
-  const i=idx.get(r.id);return `<tr><td><input type="checkbox" aria-label="Sertakan barang ${i+1}" ${r.selected?'checked':''} onchange="pkRealizationEdit(${i},'selected',this.checked)"></td><td style="min-width:290px;padding-left:18px"><input aria-label="Uraian barang ${i+1}" style="width:100%" value="${escapeHtml(r.description)}" maxlength="300" oninput="pkRealizationEdit(${i},'description',this.value)">${r.manual?`<input aria-label="Vendor barang ${i+1}" value="${escapeHtml(r.vendor)}" placeholder="Nama vendor" onchange="pkRealizationEdit(${i},'vendor',this.value)">`:''}<small style="display:block;font-size:13px;color:var(--text3)">${escapeHtml(r.reference||'Manual')} · ${escapeHtml(r.date||'')} · ${r.qty||0} ${escapeHtml(r.unit||'')}${r.stale?' · Barang berubah; pemetaan lama perlu diperiksa':''}</small><select aria-label="Item PK untuk barang ${i+1}" style="width:100%;font-size:14px;margin-top:5px" onchange="pkRealizationEdit(${i},'itemId',this.value)">${options(r)}</select></td><td><input type="number" min="0" step=".01" aria-label="Nilai PK barang ${i+1}" style="width:130px" value="${r.pk??''}" ${r.unmapped||r.itemId==='__outside__'?'readonly':''} placeholder="Belum dipetakan" onchange="pkRealizationEdit(${i},'override',this.value)"><small style="display:block;font-size:13px;color:var(--text3)">${r.override==null?'Otomatis':'Pembagian manual'}${!r.unmapped&&r.itemId!=='__outside__'?` <button class="btn btn-sm" type="button" onclick="pkRealizationEdit(${i},'override',null)">Auto</button>`:''}</small></td><td><input type="number" min="0" step=".01" aria-label="Nilai beli barang ${i+1}" style="width:130px" value="${r.amount??''}" ${r.editable?'':'readonly'} placeholder="Belum diketahui" onchange="pkRealizationEdit(${i},'amount',this.value)"></td><td style="text-align:right;white-space:nowrap">${r.pk==null||r.amount==null?'—':pkRealizationMoney((pkRealizationCents(r.pk)-pkRealizationCents(r.amount))/100)}</td></tr>`;
+ const body=s.report.groups.map(g=>`<tr data-pk-real-group><td colspan="2" style="font-weight:700;background:var(--surface2)">${escapeHtml(g.label||g.vendor)}${g.unmapped?' · '+g.unmapped+' barang belum dipetakan':''}</td><td style="font-weight:700;text-align:right">${g.pk==null?'—':pkRealizationMoney(g.pk)}</td><td style="font-weight:700;text-align:right">${g.missing?'Belum lengkap':pkRealizationMoney(g.amount)}</td><td style="font-weight:700;text-align:right">${g.difference==null||g.missing?'—':pkRealizationMoney(g.difference)}</td></tr>`+g.rows.map(r=>{
+  if(r.virtual)return `<tr><td></td><td style="padding-left:20px">${escapeHtml(r.description)}<small style="display:block;font-size:13px;color:var(--text3)">${escapeHtml(r.reference)}</small></td><td style="text-align:right">—</td><td style="text-align:right">0</td><td style="text-align:right">—</td></tr>`;
+  const i=idx.get(r.id);return `<tr><td><input type="checkbox" aria-label="Sertakan barang ${i+1}" ${r.selected?'checked':''} onchange="pkRealizationEdit(${i},'selected',this.checked)"></td><td style="min-width:290px;padding-left:18px"><strong style="display:block">${escapeHtml(r.vendor)}</strong><input aria-label="Uraian barang ${i+1}" style="width:100%" value="${escapeHtml(r.description)}" maxlength="300" oninput="pkRealizationEdit(${i},'description',this.value)">${r.manual?`<input aria-label="Vendor barang ${i+1}" value="${escapeHtml(r.vendor)}" placeholder="Nama vendor" onchange="pkRealizationEdit(${i},'vendor',this.value)">`:''}<small style="display:block;font-size:13px;color:var(--text3)">${escapeHtml(r.reference||'Manual')} · ${escapeHtml(r.date||'')} · ${r.qty||0} ${escapeHtml(r.unit||'')}${r.stale?' · Barang berubah; pemetaan lama perlu diperiksa':''}</small><select aria-label="Item PK untuk barang ${i+1}" style="width:100%;font-size:14px;margin-top:5px" onchange="pkRealizationEdit(${i},'itemId',this.value)">${options(r)}</select></td><td style="text-align:right">—</td><td><input type="number" min="0" step=".01" aria-label="Nilai beli barang ${i+1}" style="width:130px" value="${r.amount??''}" ${r.editable?'':'readonly'} placeholder="Belum diketahui" onchange="pkRealizationEdit(${i},'amount',this.value)"></td><td style="text-align:right;white-space:nowrap">${r.pk==null||r.amount==null?'—':pkRealizationMoney((pkRealizationCents(r.pk)-pkRealizationCents(r.amount))/100)}</td></tr>`;
  }).join('')).join('');
- host.innerHTML=`<table style="min-width:850px;width:100%"><thead><tr><th>Ikut</th><th>Vendor / Barang / Item Pengajuan</th><th>Nilai sesuai PK</th><th>Nilai Beli / Realisasi</th><th>Selisih</th></tr></thead><tbody>${body}</tbody></table>`;
+ host.innerHTML=`<table style="min-width:850px;width:100%"><thead><tr><th>Ikut</th><th>Item PK / Vendor – Barang</th><th>Nilai sesuai PK</th><th>Nilai Beli / Realisasi</th><th>Selisih</th></tr></thead><tbody>${body}</tbody></table>`;
  const excluded=s.rows.map((r,i)=>({r,i})).filter(x=>!x.r.selected);
  if(excluded.length)host.insertAdjacentHTML('beforeend',`<div style="padding:8px;font-size:14px">Dikeluarkan dari laporan: ${excluded.map(({r,i})=>`<label style="display:block"><input type="checkbox" onchange="pkRealizationEdit(${i},'selected',true)"> ${escapeHtml(r.vendor+' / '+r.description)}</label>`).join('')}</div>`);
  pkRealizationRefreshSummary();
@@ -161,7 +161,7 @@ async function pkRealizationBuildPdf(model,lib) {
   draw(continuation?'Lanjutan rincian realisasi':'PK = nilai pengajuan item; Realisasi = nilai beli bersih; Selisih = PK - realisasi.',left+2,H-124,9);
   y=H-137;
   page.drawRectangle({x:left,y:y-21,width,height:21,borderWidth:.6,color:rgb(1,1,1)});
-  ['No','Vendor / Barang','PK','Realisasi','Selisih'].forEach((t,i)=>{const x=cols[i]+(cols[i+1]-cols[i]-bold.widthOfTextAtSize(t,11))/2;draw(t,x,y-14,11,true);if(i)line(cols[i],y,cols[i],y-21);});
+  ['No','Item PK / Vendor - Barang','PK','Realisasi','Selisih'].forEach((t,i)=>{const x=cols[i]+(cols[i+1]-cols[i]-bold.widthOfTextAtSize(t,11))/2;draw(t,x,y-14,11,true);if(i)line(cols[i],y,cols[i],y-21);});
   y-=21;
  }
  function tableRow(cells,height,idx) {
@@ -170,24 +170,22 @@ async function pkRealizationBuildPdf(model,lib) {
   cells.forEach((v,i)=>{if(i===0)v.forEach((t,k)=>draw(t,cols[1]+4,y-14-k*12,10.5));else number(v,i+1,y-14);});y-=height;
  }
  function rowDescription(r) {
-  const pkItem=model.items?.find(i=>String(i.id)===String(r.itemId));
-  const link=pkItem&&pkItem.component_name!==r.description?' (PK: '+pkItem.component_name+')':'';
-  return (r.unmapped?'[Belum dipetakan] ':'')+r.description+link+(r.reference?' ['+r.reference+']':'');
+  return (r.unmapped?'[Belum dipetakan] ':'')+(r.vendor?r.vendor+' - ':'')+r.description+(r.reference?' ['+r.reference+']':'');
  }
  function groupHeading(g,index,continued=false) {
-  const label=(index+1)+'. '+g.vendor+(continued?' (lanjutan)':g.unmapped?' - PK belum lengkap':'');
+  const label=(index+1)+'. '+g.vendor+(continued?' (lanjutan)':g.unmapped?' - belum dipetakan':'');
   const labels=pkRealizationWrap(label,bold,11,cols[2]-left-8),height=Math.max(25,labels.length*12+10);
   page.drawRectangle({x:left,y:y-height,width,height,borderWidth:.6,color:rgb(.94,.94,.94)});
   [cols[2],cols[3],cols[4]].forEach(x=>line(x,y,x,y-height));
   labels.forEach((t,i)=>draw(t,left+4,y-15-i*12,11,true));
-  if(!continued){number(g.pk,2,y-15,true);number(g.missing?null:g.amount,3,y-15,true);number(g.unmapped?null:g.difference,4,y-15,true);}
+  if(!continued){number(g.pk,2,y-15,true);number(g.missing?null:g.amount,3,y-15,true);number(g.missing?null:g.difference,4,y-15,true);}
   y-=height;return height;
  }
  startPage();
  const groups=model.groups||[{vendor:'Rincian pembelian',rows:model.rows,pk:model.allocated,amount:model.total,difference:model.allocated-model.total}];
  groups.forEach((g,gi)=>{
   const first=g.rows[0],firstLines=first?pkRealizationWrap(rowDescription(first),font,10.5,cols[2]-cols[1]-8).length:1;
-  const headingLines=pkRealizationWrap((gi+1)+'. '+g.vendor+(g.unmapped?' - PK belum lengkap':''),bold,11,cols[2]-left-8).length;
+  const headingLines=pkRealizationWrap((gi+1)+'. '+g.vendor+(g.unmapped?' - belum dipetakan':''),bold,11,cols[2]-left-8).length;
   if(y-Math.max(25,headingLines*12+10)-Math.max(23,firstLines*12+10)<65)startPage(true);
   groupHeading(g,gi);
   g.rows.forEach((r,ri)=>{
@@ -242,7 +240,7 @@ async function exportPKRealization(bundle) {
  const docs=pkRealizationSelectedDocs(s),local=s.localFiles.slice();
  if(bundle&&!docs.length&&!local.length){toast('Belum ada lampiran yang dipilih. Gunakan PDF Laporan Saja atau tambahkan lampiran.');return;}
  const dateLabel=new Date(date+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
- const model={...total,items:s.items,rows:total.rows.map(r=>({...r})),groups:total.groups.map(g=>({...g,rows:g.rows.map(r=>({...r}))})),number:get('pkRealNo'),division:get('pkRealDiv'),project:get('pkRealProject'),reference:get('pkRealRef'),city:get('pkRealCity'),submittedBy:get('pkRealBy')||'................',approvedBy:get('pkRealApproved')||'................',dateLabel,note:[get('pkRealNote'),total.unmapped.length?total.unmapped.length+' barang belum dipetakan ke item PK. Nilai belinya tetap dihitung; anggaran item yang belum dipetakan tampil di kelompok belum direalisasikan.':'',s.rows.some(r=>r.dirty)?'Pemetaan pada laporan ini belum disimpan.':'',s.rows.some(r=>!r.selected)?s.rows.filter(r=>!r.selected).length+' barang sengaja dikeluarkan dari laporan ini.':''].filter(Boolean).join(' ')};
+ const model={...total,items:s.items,rows:total.rows.map(r=>({...r})),groups:total.groups.map(g=>({...g,rows:g.rows.map(r=>({...r}))})),number:get('pkRealNo'),division:get('pkRealDiv'),project:get('pkRealProject'),reference:get('pkRealRef'),city:get('pkRealCity'),submittedBy:get('pkRealBy')||'................',approvedBy:get('pkRealApproved')||'................',dateLabel,note:[get('pkRealNote'),total.unmapped.length?total.unmapped.length+' barang belum dipetakan ke item PK. Nilai belinya tetap dihitung; anggaran tetap tampil pada item PK asal.':'',s.rows.some(r=>r.dirty)?'Pemetaan pada laporan ini belum disimpan.':'',s.rows.some(r=>!r.selected)?s.rows.filter(r=>!r.selected).length+' barang sengaja dikeluarkan dari laporan ini.':''].filter(Boolean).join(' ')};
  s.busy=true;const status=modal.querySelector('#pkRealStatus');
  modal.querySelectorAll('input,textarea,button,select').forEach(x=>{x.dataset.wasDisabled=x.disabled?'1':'0';x.disabled=true;});
  try {
