@@ -65,3 +65,20 @@ function pkRealizationGroupReport(rows,items,budget,dispositions=[]) {
  const allRows=groups.flatMap(g=>g.rows),total=chosen.reduce((n,r)=>n+(missing.includes(r)?0:cents(r.amount)),0)/100;
  return {groups,rows:allRows,purchaseRows:chosen,missing,unmapped,errors,total,budget:Number(budget||0),allocated:groups.reduce((n,g)=>n+cents(g.pk),0)/100,difference:(cents(budget)-cents(total))/100};
 }
+
+// Tamarin statement: one row per invoice, preserving purchase cost independently of cash payments.
+function pkRealizationInvoiceRows(rows,descriptions={},selectedOnly=true) {
+ const groups=[];
+ for(const r of rows) {
+  if(r.virtual||selectedOnly&&!r.selected)continue;
+  const id=r.orderId||r.id;
+  let g=groups.find(g=>g.id===id);
+  if(!g){g={id,orderId:r.orderId||null,vendor:r.vendor||'',date:r.date||'',reference:r.reference||'',lineIds:[],amount:0,missing:0,selected:false,editable:false,description:''};groups.push(g);}
+  g.lineIds.push(r.id);g.selected=g.selected||!!r.selected;
+  if(r.amount==null||r.amount===''||!Number.isFinite(Number(r.amount))||Number(r.amount)<0)g.missing++;
+  else g.amount+=Math.round(Number(r.amount)*100);
+  g.editable=g.lineIds.length===1&&!!r.editable;
+ }
+ groups.sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.reference).localeCompare(String(b.reference))||a.id.localeCompare(b.id));
+ return groups.map(g=>({...g,amount:g.amount/100,description:descriptions?.[g.id]??(g.vendor+(g.orderId&&g.reference?' / '+g.reference:''))}));
+}
