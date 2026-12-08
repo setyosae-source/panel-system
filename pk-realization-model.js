@@ -41,38 +41,27 @@ function pkRealizationPurchaseRows(orders,events,legacy,items,mappings=[]) {
 }
 
 function pkRealizationGroupReport(rows,items,budget,dispositions=[]) {
- const cents=n=>Math.round(Number(n||0)*100),chosen=rows.filter(r=>r.selected),unrealized=[],errors=[],byItem=new Map(items.map(i=>[String(i.id),i]));
- chosen.forEach(r=>{r.pk=r.itemId==='__outside__'?0:null;r.unmapped=!r.itemId||!byItem.has(String(r.itemId))&&r.itemId!=='__outside__';r.realization=r.amount;});
+ const cents=n=>Math.round(Number(n||0)*100),chosen=rows.filter(r=>r.selected),errors=[],byItem=new Map(items.map(i=>[String(i.id),i]));
+ const missing=chosen.filter(r=>r.amount==null||r.amount===''||!Number.isFinite(Number(r.amount))||Number(r.amount)<0);
+ chosen.forEach(r=>{r.pk=null;r.unmapped=!r.itemId||!byItem.has(String(r.itemId))&&r.itemId!=='__outside__';r.realization=r.amount;});
+ const groups=[];
+ const makeGroup=(label,pk,detail,extra={})=>{
+  const amount=detail.reduce((n,r)=>n+(missing.includes(r)?0:cents(r.amount)),0)/100;
+  return {label,vendor:label,pk,amount,rows:detail,missing:detail.filter(r=>missing.includes(r)).length,unmapped:detail.filter(r=>r.unmapped).length,difference:pk==null?null:(cents(pk)-cents(amount))/100,...extra};
+ };
  for(const item of items) {
-  const id=String(item.id),cap=pkRealizationItemBudget(item),mapped=chosen.filter(r=>String(r.itemId)===id);
-  const fixed=mapped.filter(r=>r.override!==null&&r.override!==''&&r.override!==undefined);
-  const automatic=mapped.filter(r=>!fixed.includes(r));
-  const fixedTotal=fixed.reduce((n,r)=>n+cents(r.override),0);
-  if(fixed.some(r=>!Number.isFinite(Number(r.override))||Number(r.override)<0)||fixedTotal>cap)errors.push('Pembagian PK '+item.component_name+' melebihi anggaran atau tidak valid.');
-  fixed.forEach(r=>r.pk=cents(r.override)/100);
-  const comparable=mapped.length&&mapped.every(r=>String(r.originalId)===id&&String(r.unit).toLowerCase()===String(item.unit).toLowerCase())&&!['pax','lot','set','paket'].includes(String(item.unit).toLowerCase());
-  const coverage=comparable&&Number(item.qty_pk)>0?Math.min(1,mapped.reduce((n,r)=>n+Number(r.qty||0),0)/Number(item.qty_pk)):1;
-  const target=Math.min(cap,Math.max(fixedTotal,Math.round(cap*coverage)));
-  const autoTotal=automatic.length?Math.max(0,target-fixedTotal):0;
-  const split=pkRealizationSplitCents(autoTotal,automatic.map(r=>comparable?Number(r.qty||0):cents(r.amount)));
-  automatic.forEach((r,i)=>r.pk=split[i]/100);
-  const used=fixedTotal+autoTotal,remaining=Math.max(0,cap-used);
-  if(remaining>0||!mapped.length) {
-   const disposition=dispositions.find(d=>String(d.source_id)===id)?.disposition;
-   const note=({cancelled:'Tidak jadi dibeli',stock:'Menggunakan stok',replaced:'Diganti material lain'})[disposition]||(!mapped.length?'Belum dibeli / belum dipetakan':'Sisa qty / anggaran belum dibagikan');
-   unrealized.push({id:'unrealized:'+id,description:item.component_name,pk:remaining/100,amount:0,realization:0,itemId:id,reference:note,virtual:true,selected:true});
-  }
+  const id=String(item.id),mapped=chosen.filter(r=>String(r.itemId)===id);
+  const disposition=dispositions.find(d=>String(d.source_id)===id)?.disposition;
+  const note=({cancelled:'Tidak jadi dibeli',stock:'Menggunakan stok',replaced:'Diganti material lain'})[disposition]||'Belum dibeli / belum dipetakan';
+  const detail=mapped.length?mapped:[{id:'unrealized:'+id,description:note,vendor:'',pk:null,amount:0,realization:0,itemId:id,reference:'',virtual:true,selected:true}];
+  groups.push(makeGroup(item.component_name,pkRealizationItemBudget(item)/100,detail,{itemId:id,unrealized:!mapped.length}));
  }
  const baseline=items.reduce((n,i)=>n+pkRealizationItemBudget(i),0),gap=cents(budget)-baseline;
- if(gap>0)unrealized.push({id:'unitemized',description:'Anggaran pengajuan belum dirinci',pk:gap/100,amount:0,realization:0,reference:'Perlu melengkapi rincian item PK',virtual:true,selected:true});
+ if(gap>0)groups.push(makeGroup('Anggaran pengajuan belum dirinci',gap/100,[{id:'unitemized',description:'Perlu melengkapi rincian item PK',vendor:'',pk:null,amount:0,virtual:true,selected:true}],{unrealized:true}));
  if(gap<0)errors.push('Jumlah rincian item PK melebihi nominal pengajuan. Periksa baseline PK.');
- const groups=[];
- for(const r of chosen) {
-  let g=groups.find(g=>g.vendor===r.vendor);if(!g){g={vendor:r.vendor||'Vendor belum diisi',rows:[]};groups.push(g);}g.rows.push(r);
- }
- groups.sort((a,b)=>a.vendor.localeCompare(b.vendor,'id'));
- if(unrealized.length)groups.push({vendor:'Belum direalisasikan / anggaran belum dibagikan',rows:unrealized,virtual:true});
- groups.forEach(g=>{g.pk=g.rows.reduce((n,r)=>n+(r.pk==null?0:cents(r.pk)),0)/100;g.amount=g.rows.reduce((n,r)=>n+(r.amount==null?0:cents(r.amount)),0)/100;g.unmapped=g.rows.filter(r=>r.unmapped).length;g.missing=g.rows.filter(r=>r.amount==null||r.amount===''||!Number.isFinite(Number(r.amount))||Number(r.amount)<0).length;g.difference=(cents(g.pk)-cents(g.amount))/100;});
- const allRows=groups.flatMap(g=>g.rows),missing=chosen.filter(r=>r.amount==null||r.amount===''||!Number.isFinite(Number(r.amount))||Number(r.amount)<0),unmapped=chosen.filter(r=>r.unmapped),total=chosen.reduce((n,r)=>n+(missing.includes(r)?0:cents(r.amount)),0)/100;
- return {groups,rows:allRows,purchaseRows:chosen,missing,unmapped,errors,total,budget:Number(budget||0),allocated:allRows.reduce((n,r)=>n+(r.pk==null?0:cents(r.pk)),0)/100,difference:(cents(budget)-cents(total))/100};
+ const outside=chosen.filter(r=>r.itemId==='__outside__'),unmapped=chosen.filter(r=>r.unmapped);
+ if(outside.length)groups.push(makeGroup('Tambahan di luar pengajuan PK',0,outside));
+ if(unmapped.length)groups.push(makeGroup('Belum dipetakan ke item PK',null,unmapped));
+ const allRows=groups.flatMap(g=>g.rows),total=chosen.reduce((n,r)=>n+(missing.includes(r)?0:cents(r.amount)),0)/100;
+ return {groups,rows:allRows,purchaseRows:chosen,missing,unmapped,errors,total,budget:Number(budget||0),allocated:groups.reduce((n,g)=>n+cents(g.pk),0)/100,difference:(cents(budget)-cents(total))/100};
 }
