@@ -80,8 +80,16 @@
     let records=[],editing=-1,busy=false;
     const values=(rec,i)=>[i+1,rec.label||rec.po.no_project,date(rec.po.tgl_target_kirim),rec.po.status||'—',...details(rec,rec.po).map((v,j)=>j===6&&v!=='—'?v+'%':v)];
     const button=(id,label)=>'<button class="btn btn-ghost btn-sm" data-action="'+id+'">'+label+'</button>';
+    function cell(rec,i,v,j) {
+      if(!editable || j<4 && j!==1)return escape(v);
+      if(j===1)return escape(v)+' '+(editing===i?button('save','Simpan')+button('cancel','Batal'):button('edit-'+i,'Edit'));
+      const k=keys[j-4];
+      if(editing!==i)return '<button type="button" data-action="edit-'+i+'" data-focus="'+k+'" aria-label="Edit '+escape(columns[j])+'" style="border:0;background:transparent;color:inherit;text-align:left;text-decoration:underline dotted;cursor:pointer">'+escape(v)+'</button>';
+      const val=v==='—'?'':j===10?String(v).replace(/%$/,''):v;
+      return '<input data-key="'+k+'" data-original="'+escape(val)+'" aria-label="'+escape(columns[j])+'" style="min-width:100px;width:100%;box-sizing:border-box" '+(j===10?'type="number" min="0" max="100" step="any"':'maxlength="500"')+' value="'+escape(val)+'">';
+    }
     function render(){
-      root.innerHTML='<div style="display:flex;gap:8px;margin-bottom:12px">'+button('refresh','Muat ulang')+(records.length?button('jpg','Unduh JPG')+button('pdf','Unduh PDF'):'')+'</div><div role="status"></div><div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:1150px;width:100%"><thead><tr>'+columns.map(c=>'<th style="padding:10px;background:#193650;color:white">'+c+'</th>').join('')+'</tr></thead><tbody>'+records.map((r,i)=>'<tr>'+values(r,i).map((v,j)=>'<td style="padding:10px;color:#18344a;border:1px solid #d7e1e8;background:'+color(v)+'">'+escape(v)+(editable&&j===1?' '+button('edit-'+i,'Edit'):'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(records.length?'':'Belum ada project dalam daftar.')+'<div id="sc-editor"></div>';
+      root.innerHTML='<div style="display:flex;gap:8px;margin-bottom:12px">'+button('refresh','Muat ulang')+(records.length?button('jpg','Unduh JPG')+button('pdf','Unduh PDF'):'')+'</div><div role="status"></div><div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:1150px;width:100%"><thead><tr>'+columns.map(c=>'<th style="padding:10px;background:#193650;color:white">'+c+'</th>').join('')+'</tr></thead><tbody>'+records.map((r,i)=>'<tr>'+values(r,i).map((v,j)=>'<td style="padding:10px;color:#18344a;border:1px solid #d7e1e8;background:'+color(v)+'">'+cell(r,i,v,j)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(records.length?'':'Belum ada project dalam daftar.')+'<div id="sc-editor"></div>';
     }
     root.onclick=async event=>{
       const action=event.target.closest('[data-action]')?.dataset.action;
@@ -94,14 +102,13 @@
         if(action.startsWith('edit-')){
           if(editing>=0&&!confirm('Tutup perubahan yang belum disimpan?'))return;
           editing=Number(action.slice(5));const rec=records[editing];
-          const editor=root.querySelector('#sc-editor');
-          editor.innerHTML='<h3>'+escape(rec.label||rec.po.no_project)+'</h3>'+keys.map((k,j)=>'<label style="display:inline-grid;margin:5px">'+columns[j+4]+'<input data-key="'+k+'" '+(j===6?'type="number" min="0" max="100" step="any"':'maxlength="250"')+' placeholder="'+escape(details({...rec,settings:{}},rec.po)[j])+'" value="'+escape(rec.settings?.supplyChain?.[k]??'')+'"></label>').join('')+button('save','Simpan')+button('cancel','Batal');
-          editor.scrollIntoView({block:'nearest'});return;
+          const key=event.target.closest('[data-focus]')?.dataset.focus || keys[0];
+          render();root.querySelector('[data-key="'+key+'"]')?.focus();return;
         }
         if(action==='cancel'){editing=-1;render();return;}
         if(action==='save'&&editing>=0){
-          const rec=records[editing],updates={};
-          for(const el of root.querySelectorAll('[data-key]')){if(!el.reportValidity())return;if(el.value.trim())updates[el.dataset.key]=el.value.trim();}
+          const rec=records[editing],updates={...rec.settings?.supplyChain};
+          for(const el of root.querySelectorAll('[data-key]')){if(!el.reportValidity())return;if(el.value===el.dataset.original)continue;const value=el.value.trim();if(value)updates[el.dataset.key]=value;else delete updates[el.dataset.key];}
           busy=true;
           const {data,error}=await sb.from('mps_plans').update({settings:{...rec.settings,supplyChain:updates},updated_at:new Date().toISOString()}).eq('po_id',rec.po_id).eq('updated_at',rec.updated_at).select('settings,updated_at').maybeSingle();
           if(error||!data)throw Error(error?.message||'Data telah berubah. Muat ulang sebelum menyimpan.');
