@@ -585,7 +585,8 @@ body.col-resizing-active,body.col-resizing-active *{cursor:col-resize !important
 <script src="pk-purchase-documents.js?v=20261208-1"></script>
 <script src="pk-realization-model.js?v=20261208-4"></script>
 <script src="pk-realization-report.js?v=20261208-4"></script>
-<script src="mps-planning-v2.js?v=20261208-3"></script>
+<script defer src="vendor/pdf-lib-1.17.1.min.js"></script>
+<script src="supply-chain.js?v=20261209"></script>
 </head>
 <body>
 
@@ -857,7 +858,7 @@ function buildSidebar() {
   if (can('statistik') || can('po_manage')) nav += navItem('statistik', statIcon(), 'Dashboard Statistik', '');
   if (can('assign') || can('po_manage')) nav += navItem('assign', assignIcon(), 'Assign', 'nbASSIGN');
   if (can('teknisi') || can('po_manage')) nav += navItem('produksi', prodIcon(), 'Produksi', 'nbPROD');
-  if (can('po_view')) nav += navItem('mps', statIcon(), 'Master Production Schedule', '');
+  if (can('po_view')) nav += navItem('mps', statIcon(), 'Progress Supply Chain', '');
   if (can('service_view')) nav += navItem('service', svcIcon(), 'Service', 'nbSVC');
   if (can('kb_view')) nav += navItem('kb', kbIcon(), 'Knowledge Base', '');
   if (can('bom_view')) nav += navItem('bom', bomIcon(), 'Tools BOM', '');
