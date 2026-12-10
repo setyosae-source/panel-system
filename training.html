@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073f64"><meta name="robots" content="noindex">
+<title>SAE Training & Assessment</title>
+<link rel="stylesheet" href="training.css">
+<script defer src="vendor/qrcode-1.4.4.min.js"></script>
+<script defer src="vendor/pdf-lib-1.17.1.min.js"></script>
+<script defer src="training.js"></script>
+</head>
+<body>
+<header><a href="training.html" aria-label="SAE Training"><img src="assets/sae-energy-logo.webp" alt="SAE ENERGY"></a><div><strong>Training & Assessment</strong><small>PT Sarana Andalan Elektrika</small></div><nav><a id="participantLink" href="training.html">Peserta</a><a id="trainerLink" href="training.html?trainer=1">Trainer</a></nav></header>
+<main>
+<section class="hero"><div><p class="eyebrow">SAE ENERGY · TRAINING CENTER</p><h1 id="title">UPS & Rectifier CEG</h1><p id="customer">Memuat sesi training…</p></div><span id="phaseBadge" class="badge">Menghubungkan</span></section>
+<div id="notice" role="status" aria-live="polite"></div>
+<div id="connection" role="status" class="connection"></div>
+<section id="participantView" hidden>
+<div class="steps"><span>01 · Identitas peserta</span><span>02 · Pre-test</span><span>03 · Materi training</span><span>04 · Post-test</span></div>
+<section id="registration" class="card narrow" hidden><p class="eyebrow">SELAMAT DATANG</p><h2>Daftar sebagai peserta</h2><p>Gunakan perangkat dan browser yang sama untuk pre-test dan post-test.</p><form id="registerForm"><label for="name">Nama lengkap</label><input id="name" name="name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Nama yang akan tercantum pada laporan"><label for="department">Bagian / Departemen</label><input id="department" name="department" required maxlength="100" placeholder="Contoh: Engineering"><label for="joinCode">Kode bergabung</label><input id="joinCode" name="code" required maxlength="20" autocomplete="off" placeholder="Kode dari trainer"><button type="submit">Daftar & lanjutkan</button></form></section>
+<section id="participantHome" hidden><div class="identity card"><div><p class="eyebrow">PESERTA</p><h2 id="participantName"></h2><p id="participantDepartment"></p></div><span class="badge">Identitas tersimpan</span></div><section id="testIntro" class="card"><h2 id="introTitle"></h2><p id="introText"></p><button id="startTest" hidden>Mulai test</button></section><section class="card"><h2>Hasil assessment Anda</h2><div id="ownResults" class="metrics"></div><p class="muted">Nilai menggunakan skala 0–100. Peningkatan ditampilkan setelah kedua test selesai.</p></section></section>
+<section id="exam" hidden><div class="exam-bar"><div><strong id="examTitle"></strong><p id="answerCount"></p></div><div><span class="timer" id="timer">20:00</span><small id="saveStatus" aria-live="polite">Jawaban tersimpan otomatis</small></div></div><form id="examForm"><div id="questions"></div><section class="card submit-card"><p>Periksa jawaban sebelum mengakhiri test.</p><button type="submit" id="submitTest">Kirim jawaban & lihat nilai</button></section></form></section>
+</section>
+<section id="trainerView" hidden>
+<section id="trainerLogin" class="card narrow"><p class="eyebrow">AREA TRAINER</p><h2>Masuk dengan akun SAE</h2><p>Akses untuk admin, owner, dan direktur SAE.</p><form id="loginForm"><label for="username">Username SAE</label><input id="username" required maxlength="100" autocomplete="username"><label for="password">Password</label><input id="password" type="password" required maxlength="256" autocomplete="current-password"><button type="submit">Masuk dashboard</button></form></section>
+<div id="dashboard" hidden><div class="toolbar"><h2>Dashboard trainer</h2><div><button id="refresh" class="secondary">Perbarui</button><button id="downloadPdf">Unduh laporan PDF</button><button id="logout" class="secondary">Keluar</button></div></div><div id="metrics" class="metrics"></div><div class="dashboard-grid"><section class="card"><p class="eyebrow">KONTROL PELAKSANAAN</p><h2>Tahap assessment</h2><form id="phaseForm"><label for="phase">Tahap aktif</label><select id="phase"><option value="closed">Menunggu / Materi training</option><option value="pre">Buka Pre-test</option><option value="post">Buka Post-test</option><option value="finished">Selesai</option></select><label for="duration">Durasi setiap test (menit)</label><input id="duration" type="number" min="1" max="120" required><p class="muted">Perubahan tahap mengakhiri test yang sedang berjalan menggunakan jawaban terakhir tersimpan. Durasi baru berlaku pada test yang baru dimulai.</p><button type="submit">Terapkan tahap & durasi</button></form></section><section class="card qr-card"><p class="eyebrow">AKSES PESERTA</p><h2>Scan untuk bergabung</h2><div id="qr"></div><p>Kode: <strong id="displayCode"></strong></p><a id="joinLink" target="_blank" rel="noopener"></a><div class="toolbar"><button id="copyLink" class="secondary">Salin tautan</button><button id="downloadQr" class="secondary">Unduh QR</button></div></section></div><section class="card"><div class="toolbar"><div><p class="eyebrow">LIVE RESULT</p><h2>Perbandingan pre-test & post-test</h2></div><span id="updated" class="muted"></span></div><p class="muted">Memperbarui otomatis setiap 3 detik. Hasil individual hanya dapat dilihat trainer dan peserta yang bersangkutan.</p><div class="table-scroll"><table><thead><tr><th>No.</th><th>Nama peserta</th><th>Bagian</th><th>Pre-test</th><th>Post-test</th><th>Peningkatan</th></tr></thead><tbody id="resultRows"></tbody></table></div></section></div>
+</section>
+</main><footer>SAE ENERGY · Training & Assessment System <span>Pre-test → Training → Post-test</span></footer>
+</body></html>

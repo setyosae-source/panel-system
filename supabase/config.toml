@@ -1,0 +1,3 @@
+[functions.training-api]
+verify_jwt = false
+entrypoint = "./functions/training-api/index.ts"
