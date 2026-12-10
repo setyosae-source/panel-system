@@ -1,0 +1,38 @@
+name: Training browser verification
+on:
+  push:
+    paths:
+      - 'training.html'
+      - 'training.js'
+      - 'training.css'
+      - 'assets/sae-energy-logo.*'
+      - 'tests/training-browser.e2e.cjs'
+      - '.github/workflows/training-verification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser test runner
+        run: |
+          npm install --prefix /tmp/sae-training-tests playwright@1.65.2
+          /tmp/sae-training-tests/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test training browser flows
+        env:
+          NODE_PATH: /tmp/sae-training-tests/node_modules
+          TRAINING_E2E_SESSION: e2e-training-20261210
+        run: node tests/training-browser.e2e.cjs
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: training-browser-evidence
+          path: test-results/
+          retention-days: 7
