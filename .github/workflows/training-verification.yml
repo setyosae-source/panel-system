@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check operational regressions
+        run: node --test tests/*.test.cjs
       - name: Install pinned browser test runner
         run: |
           npm install --prefix /tmp/sae-training-tests playwright@1.65.2
@@ -27,7 +29,7 @@ jobs:
       - name: Test training browser flows
         env:
           NODE_PATH: /tmp/sae-training-tests/node_modules
-          TRAINING_E2E_SESSION: e2e-training-20261210
+          TRAINING_E2E_SESSION: ${{ vars.TRAINING_E2E_SESSION }}
         run: node tests/training-browser.e2e.cjs
       - name: Preserve browser evidence
         if: always()
