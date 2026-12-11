@@ -124,7 +124,7 @@
     for(const [i,p] of people.entries()){
       const names=wrap(p.name,178,9),deps=wrap(p.department,126,9),height=Math.max(names.length,deps.length)*13+13;
       if(y-height<70){newPage();tableHeader();}
-      text(i+1,43,y,9);names.forEach((s,j)=>text(s,70,y-j*13,9));deps.forEach((s,j)=>text(s,262,y-j*13,9));const a=score(attempt(p,'pre')),b=score(attempt(p,'post'));text(a==null?'-':format(a),402,y,9);text(b==null?'-':format(b),452,y,9);text(a!=null&&b!=null?format(b-a):'-',502,y,9);y-=height;page.drawLine({start:{x:42,y:y+6},end:{x:553,y:y+6},thickness:.25,color:grey});
+      text(i+1,43,y,9);names.forEach((s,j)=>text(s,70,y-j*13,9));deps.forEach((s,j)=>text(s,262,y-j*13,9));const a=score(attempt(p,'pre')),b=score(attempt(p,'post'));text(a==null?'-':format(a),402,y,9);text(b==null?'-':format(b),452,y,9);text(a!=null&&b!=null?format(b-a):'-',502,y,9);y-=height;page.drawLine({start:{x:42,y:y+12},end:{x:553,y:y+12},thickness:.25,color:grey});
     }
     if(!people.length)paragraph('Belum ada peserta terdaftar.');y-=24;if(y<170)newPage();paragraph('PENGESAHAN',11);text('Trainer / SAE',60,y);text('Perwakilan customer',350,y);y-=65;text('(________________________)',60,y);text('(________________________)',350,y);
     doc.getPages().forEach((p,i)=>{p.drawText(`SAE ENERGY | Project ${clean(data.session.project_no)}`,{x:42,y:30,size:8,font,color:grey});p.drawText(`${i+1} / ${doc.getPageCount()}`,{x:510,y:30,size:8,font,color:grey});});
