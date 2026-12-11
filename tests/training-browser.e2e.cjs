@@ -42,7 +42,7 @@ const base='https://sae-energy.site',fixture=process.env.TRAINING_E2E_SESSION||'
   if(b.action==='configure')phase=b.phase;
   return route.fulfill({json:{session:{id:'synthetic',title:'UPS & Rectifier CEG',customer:'PT SK Plasma Core Indonesia',project_no:'I-7267',phase,duration_minutes:20},participants,join_code:'MOCKCODE',question_count:30,server_time:new Date().toISOString()}});
  });
- await d.goto(base+'/training.html?trainer=1');await d.locator('#username').fill('synthetic-trainer');await d.locator('#password').fill('synthetic-ui-only');
+ await d.goto(base+'/training.html?trainer=1');await d.locator('#customer').filter({hasText:'SK Plasma'}).waitFor({timeout:45000});await d.locator('#username').fill('synthetic-trainer');await d.locator('#password').fill('synthetic-ui-only');
  await d.locator('#loginForm button').click();await d.locator('#dashboard').waitFor();
  assert.equal(await d.locator('#resultRows tr').count(),75);assert.equal(await d.locator('#qr svg').count(),1);
  assert.match(await d.locator('#joinLink').getAttribute('href'),/code=MOCKCODE/);

@@ -100,7 +100,7 @@
   async function refresh(){
     if(polling||submitting)return;polling=true;
     try{
-      if(trainer){if(!trainerToken)return;renderTrainer(await api('trainer'));}
+      if(trainer){if(!trainerToken){const data=await api('public');heading(data.session);return;}renderTrainer(await api('trainer'));}
       else if(token){if(dirty)await save();renderParticipant(await api('state',{token}));}
       else{const data=await api('public');state=data;heading(data.session);show('registration',true);}
     }catch(e){$('connection').textContent=e.message;if(!trainer&&/Identitas peserta tidak ditemukan/.test(e.message)){const data=await api('public');state=data;heading(data.session);show('registration',true);$('connection').textContent='Lengkapi pendaftaran peserta untuk melanjutkan.';}if(trainer&&/berakhir|login|akses ditolak/i.test(e.message)){trainerToken='';sessionStorage.removeItem(trainerKey);show('trainerLogin',true);show('dashboard',false);}}
