@@ -8,13 +8,13 @@ const token=crypto.randomBytes(32).toString('hex');
 async function request(action,body={},trainer=false,ok=true){const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(trainer?{'x-panel-session':auth.token}:{})},body:JSON.stringify({session,action,...body})});const d=await r.json();assert.equal(r.ok,ok,`${action}: ${d.error||r.status}`);return d;}
 (async()=>{
  await request('trainer',{},false,false); await request('configure',{phase:'pre',duration_minutes:1},false,false);
- let d=await request('public');assert.equal(d.question_count,30);assert.equal(d.join_code,undefined);assert.equal(d.participants,undefined);
+ let d=await request('public');const count=d.question_count;assert(count>0);assert.equal(d.join_code,undefined);assert.equal(d.participants,undefined);
  await request('register',{token,name:'Test API',department:'QA',join_code:'WRONG'},false,false);
  await request('register',{token,name:'Test API',department:'QA',join_code:'E2ETEST1'});
  let again=await request('register',{token,name:'Test API',department:'QA',join_code:'E2ETEST1'});assert.equal(again.participant.name,'Test API');
  await request('start',{token},false,false);
  await request('configure',{phase:'pre',duration_minutes:1},true);
- d=await request('start',{token});assert.equal(d.questions.length,30);assert(d.questions.every(q=>!Object.hasOwn(q,'correct_index')));const deadline=d.attempts[0].deadline;
+ d=await request('start',{token});assert.equal(d.questions.length,count);assert(d.questions.every(q=>!Object.hasOwn(q,'correct_index')));const deadline=d.attempts[0].deadline;
  again=await request('start',{token});assert.equal(again.attempts[0].deadline,deadline);
  await request('save',{token,phase:'pre',answers:{1:99}},false,false);
  await request('save',{token:'x'.repeat(64),phase:'pre',answers:{}},false,false);
@@ -24,7 +24,7 @@ async function request(action,body={},trainer=false,ok=true){const r=await fetch
  again=await request('submit',{token,phase:'pre',answers:{}});assert.equal(again.attempts.find(a=>a.phase==='pre').score,first.score);
  await request('configure',{phase:'closed',duration_minutes:1},true);
  await request('configure',{phase:'post',duration_minutes:1},true);
- d=await request('start',{token});assert.equal(d.questions.length,30);assert.equal(d.attempts.length,2);
+ d=await request('start',{token});assert.equal(d.questions.length,count);assert.equal(d.attempts.length,2);
  d=await request('submit',{token,phase:'post',answers});assert(d.attempts.every(a=>a.submitted_at));
  await request('configure',{phase:'pre',duration_minutes:1},true,false);
  d=await request('trainer',{},true);assert.equal(d.participants.filter(p=>p.name==='Test API').length,1);assert.equal(d.participants.find(p=>p.name==='Test API').attempts.length,2);

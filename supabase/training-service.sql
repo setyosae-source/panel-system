@@ -38,7 +38,7 @@ begin
    end if;
    update public.training_sessions set phase=v_phase,duration_minutes=(p_payload->>'duration_minutes')::int where id=s.id returning * into s;
  end if;
- result:=jsonb_build_object('session',jsonb_build_object('id',s.id,'title',s.title,'customer',s.customer,'project_no',s.project_no,'phase',s.phase,'duration_minutes',s.duration_minutes),'server_time',now());
+ result:=jsonb_build_object('session',jsonb_build_object('id',s.id,'title',s.title,'customer',s.customer,'project_no',s.project_no,'phase',s.phase,'duration_minutes',s.duration_minutes),'server_time',now(),'question_count',(select count(*) from public.training_questions where session_id=s.id));
  if p_action in ('trainer','configure') then
    select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'department',x.department,'created_at',x.created_at,'attempts',
      (select coalesce(jsonb_agg(to_jsonb(t)-'participant_id'),'[]') from public.training_attempts t where t.participant_id=x.id)) order by x.created_at),'[]') into rows

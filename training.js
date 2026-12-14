@@ -58,12 +58,12 @@
     if(examKey){localStorage.removeItem(draftKey(examPhase));examKey='';dirty=false;}
     let title='',text='',start=false;
     if(phase==='closed'){title=pre==null?'Menunggu pre-test':'Waktu materi training';text=pre==null?'Identitas Anda sudah terdaftar. Test dapat dimulai setelah trainer membukanya.':'Pre-test Anda sudah tersimpan. Ikuti materi training, lalu tunggu trainer membuka post-test.';}
-    if(phase==='pre'){title=pre==null?'Siap mengikuti pre-test?':'Pre-test selesai';text=pre==null?`${data.session.duration_minutes} menit · 30 soal pilihan ganda. Timer dimulai setelah Anda menekan tombol di bawah.`:'Nilai Anda sudah tersimpan. Silakan mengikuti materi training.';start=pre==null;}
+    if(phase==='pre'){title=pre==null?'Siap mengikuti pre-test?':'Pre-test selesai';text=pre==null?`${data.session.duration_minutes} menit · ${data.question_count} soal pilihan ganda. Timer dimulai setelah Anda menekan tombol di bawah.`:'Nilai Anda sudah tersimpan. Silakan mengikuti materi training.';start=pre==null;}
     if(phase==='post'){title=post!=null?'Post-test selesai':pre==null?'Pre-test belum diselesaikan':'Siap mengikuti post-test?';text=post!=null?'Terima kasih. Hasil assessment Anda telah masuk ke laporan trainer.':pre==null?'Hubungi trainer untuk pemeriksaan data. Post-test memerlukan hasil pre-test pada identitas peserta yang sama.':`${data.session.duration_minutes} menit · Soal yang sama dengan pre-test untuk mengukur peningkatan pemahaman.`;start=post==null&&pre!=null;}
     if(phase==='finished'){title='Training telah selesai';text='Terima kasih telah mengikuti training. Hasil yang sudah dikirim tersimpan dalam laporan pelaksanaan.';}
     $('introTitle').textContent=title;$('introText').textContent=text;show('startTest',start);
   }
-  function updateCount(){const total=state?.questions?.length||30;$('answerCount').textContent=`${Object.keys(answers).length} dari ${total} soal terjawab`;}
+  function updateCount(){const total=state?.question_count??state?.questions?.length??0;$('answerCount').textContent=`${Object.keys(answers).length} dari ${total} soal terjawab`;}
   function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>save().catch(e=>{$('saveStatus').textContent='Belum tersinkron. Mencoba kembali…';$('connection').textContent=e.message;}),600);}
   async function save(){
     if(saving){await saving;if(dirty)return save();return;}
@@ -81,7 +81,7 @@
   }
   async function finish(automatic=false){
     if(submitting||!examKey)return;
-    if(!automatic){const missing=(state.questions?.length||30)-Object.keys(answers).length;if(!confirm(missing?`Masih ada ${missing} soal belum dijawab. Kirim dan akhiri test?`:'Kirim jawaban dan akhiri test? Jawaban tidak dapat diubah setelah dikirim.'))return;}
+    if(!automatic){const missing=(state.question_count??state.questions?.length??0)-Object.keys(answers).length;if(!confirm(missing?`Masih ada ${missing} soal belum dijawab. Kirim dan akhiri test?`:'Kirim jawaban dan akhiri test? Jawaban tidak dapat diubah setelah dikirim.'))return;}
     submitting=true;$('submitTest').disabled=true;clearTimeout(saveTimer);
     try{if(saving)await saving;const result=await api('submit',{token,phase:examPhase,answers:{...answers}});dirty=false;renderParticipant(result);notice(automatic?'Waktu habis. Nilai dihitung dari jawaban yang tersimpan sebelum batas waktu.':'Jawaban berhasil dikirim. Hasil Anda sudah tersimpan.');window.scrollTo({top:0,behavior:'smooth'});}
     finally{submitting=false;$('submitTest').disabled=false;}

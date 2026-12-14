@@ -6,7 +6,7 @@ Trainer: `https://sae-energy.site/training-trainer.html`
 
 The participant page has no trainer login or dashboard controls. Legacy `training.html?trainer=1` URLs redirect to the dedicated trainer page, preserving the session. QR codes and shared participant links continue to open `training.html`.
 
-Default session: `skpi-i7267`, using the existing 30 CEG questions in SAE Supabase.
+Default session: `skpi-i7267`, using the approved 15 foundational and operational CEG questions in SAE Supabase.
 
 ## Operation
 
@@ -31,3 +31,5 @@ Live results refresh every three seconds while the page is visible. No individua
 Run operational regressions from the repository root: `node --test tests/*.test.cjs`.
 
 `tests/training-api.e2e.cjs` requires a disposable session starting with `e2e-` and a private JSON file containing a temporary trainer token, via `TRAINING_E2E_AUTH_FILE`. Never commit credentials. It checks authorization, registration, key secrecy, autosave, scoring, repeat submissions, paired tests, and trainer results. Remove test fixture accounts, sessions, questions, participants, attempts, and server sessions after testing.
+
+The current 15-question bank starts with UPS terminology and common uses, then covers AC/DC, rectifier, inverter, battery operation, floating, bypass, HMI, alarms, and safety. Participants do not receive answer keys. The API supplies question counts for page text, progress, submission checks, scoring, and trainer reports.
