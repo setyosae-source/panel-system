@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
       - name: Install pinned browser test runner
         run: |
           npm install --prefix /tmp/sae-training-tests playwright@1.65.2
-          /tmp/sae-training-tests/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/sae-training-tests/node_modules/.bin/playwright install chromium
       - name: Test training browser flows
         env:
           NODE_PATH: /tmp/sae-training-tests/node_modules
