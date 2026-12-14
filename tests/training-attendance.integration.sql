@@ -44,6 +44,18 @@ begin
  perform public.training_portal('attendance_window','e2e-attendance-qa','{"day_no":2,"mode":"in"}');
  perform public.training_portal('check_in','e2e-attendance-qa',jsonb_build_object('token',t1,'day_no',2));
  perform public.training_portal('check_in','e2e-attendance-qa',jsonb_build_object('token',t2,'day_no',2));
+ -- Day2 checkout is controlled by the trainer window, not by optional games.
+ begin perform public.training_portal('check_out','e2e-attendance-qa',jsonb_build_object('token',t1,'day_no',2));raise exception 'Expected closed checkout';
+ exception when others then if sqlerrm not like '%Absen keluar hari 2 belum dibuka%' then raise;end if;end;
+ perform public.training_portal('attendance_window','e2e-attendance-qa','{"day_no":2,"mode":"out"}');
+ d:=public.training_portal('check_out','e2e-attendance-qa',jsonb_build_object('token',t1,'day_no',2));
+ if not (d->'attendance'->>'complete')::boolean then raise exception 'Direct checkout without games must complete attendance';end if;
+ ts:=(d->'attendance'->'records'->1->>'checked_out_at')::timestamptz;
+ d:=public.training_portal('check_out','e2e-attendance-qa',jsonb_build_object('token',t1,'day_no',2));
+ if (d->'attendance'->'records'->1->>'checked_out_at')::timestamptz<>ts then raise exception 'Day2 checkout timestamp changed';end if;
+ -- Reset only this isolated fixture to exercise optional final-game checkout below.
+ update public.training_attendance set checked_out_at=null where participant_id=p1 and day_no=2;
+ perform public.training_portal('attendance_window','e2e-attendance-qa','{"day_no":2,"mode":"in"}');
  d:=public.training_doorprize_service('door_prepare','e2e-attendance-qa','{"slot":"opening","question":"Pertanyaan QA untuk uji server?","options":["Satu","Dua","Tiga","Empat"],"correct_index":0}');rid:=(d->>'round_id')::uuid;
  begin perform public.training_portal('door_start','e2e-attendance-qa',jsonb_build_object('token',t1,'round_id',rid));raise exception 'Draft must not start';
  exception when others then if sqlerrm not like '%Ronde atau kegiatan sudah ditutup%' then raise; end if; end;

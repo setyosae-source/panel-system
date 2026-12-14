@@ -80,8 +80,8 @@ with facts as (
     (a.checked_out_at is not null and (a.checked_out_at at time zone 'Asia/Jakarta')::date<>d.scheduled_date))) as date_mismatch
 )
 select to_jsonb(f)||jsonb_build_object(
- 'complete',in1 and out1 and in2 and out2 and pre_done and post_done and opening_done and closing_done and not date_mismatch,
- 'status',case when date_mismatch then 'Perlu verifikasi tanggal' when in1 and out1 and in2 and out2 and pre_done and post_done and opening_done and closing_done then 'Lengkap' when in1 and out1 and in2 and out2 then 'Absensi lengkap; assessment belum lengkap' else 'Belum lengkap' end,
+ 'complete',in1 and out1 and in2 and out2 and pre_done and post_done  and not date_mismatch,
+ 'status',case when date_mismatch then 'Perlu verifikasi tanggal' when in1 and out1 and in2 and out2 and pre_done and post_done  then 'Lengkap' when in1 and out1 and in2 and out2 then 'Absensi lengkap; assessment belum lengkap' else 'Belum lengkap' end,
  'doorprize',(select coalesce(jsonb_agg(jsonb_build_object('round_id',r.id,'sequence',r.sequence,'slot',r.slot,'is_final',r.is_final,'correct',a.correct,'elapsed_ms',a.elapsed_ms,'penalty_ms',a.penalty_ms,'submitted_at',a.submitted_at) order by r.sequence),'[]') from public.training_doorprize_responses a join public.training_doorprize_rounds r on r.id=a.round_id where a.participant_id=p_id),
  'records',(select coalesce(jsonb_agg(jsonb_build_object('day_no',day_no,'checked_in_at',checked_in_at,'checked_out_at',checked_out_at) order by day_no),'[]') from public.training_attendance where participant_id=p_id)
 ) from facts f
@@ -293,7 +293,6 @@ begin
          if not d.checkout_open or d.closed_at is not null then raise exception 'Absen keluar hari % belum dibuka oleh trainer',v_day; end if;
          if exists(select 1 from public.training_attempts where participant_id=p.id and submitted_at is null) then raise exception 'Selesaikan test yang sedang dikerjakan terlebih dahulu'; end if;
          if v_day=1 and s.require_post_for_checkout and not exists(select 1 from public.training_attempts where participant_id=p.id and phase='post' and submitted_at is not null) then raise exception 'Selesaikan post-test sebelum absen keluar hari pertama'; end if;
-         if v_day=2 and not exists(select 1 from public.training_doorprize_responses a join public.training_doorprize_rounds r on r.id=a.round_id where a.participant_id=p.id and r.is_final and a.submitted_at is not null) then raise exception 'Selesaikan door prize akhir sebelum absen keluar hari kedua'; end if;
          update public.training_attendance set checked_out_at=now() where participant_id=p.id and day_no=v_day;
        end if;
      end if;
