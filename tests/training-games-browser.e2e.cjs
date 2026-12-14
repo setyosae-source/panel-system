@@ -31,8 +31,8 @@ const games=[...sql.matchAll(/\('([a-z_]+)','([^']+)','(opening|closing)','([^']
   await p.locator('.game-check').click();
   if(stage<3){
    await p.locator('.circuit-target').filter({hasText:'TARGET '+(stage+2)+' / 4'}).waitFor();assert.equal(submitted,false);
-   const locked=p.locator('[data-switch='+games[1].solution.stages[stage].switches[0]+']');assert.equal(await locked.getAttribute('aria-disabled'),'true');await locked.click();assert.equal(await locked.getAttribute('aria-pressed'),'true');
-   await p.reload();await p.locator('.circuit-target').filter({hasText:'TARGET '+(stage+2)+' / 4'}).waitFor();assert.equal(await p.locator('.circuit-stages li.done').count(),stage+1);
+   const locked=p.locator('[data-switch='+games[1].solution.stages[stage].switches[0]+']');assert.equal(await locked.getAttribute('aria-disabled'),'true');await locked.click({force:true});assert.equal(await locked.getAttribute('aria-pressed'),'true');
+   await p.reload();await p.locator('.circuit-target').filter({hasText:'TARGET '+(stage+2)+' / 4'}).waitFor();assert.equal(await p.locator('.circuit-stages li.done').count(),stage+1);if(stage===0)await p.screenshot({path:'test-results/game-circuit-stage-two-mobile.png',fullPage:true});
   }
  }
  await solved();await p.locator('.ups-normal').waitFor();assert.match(await p.locator('.ups-ready').textContent(),/BYPASS SIAGA/);await p.screenshot({path:'test-results/game-circuit-ups-normal-mobile.png',fullPage:true});console.log('PASS four server-confirmed circuit targets in order, locked paths, refresh recovery and normal UPS animation');
