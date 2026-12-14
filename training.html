@@ -13,7 +13,7 @@
 <script defer src="training-games.js?v=20261215-circuit-stages-3"></script>
 <script defer src="training-arena.js?v=20261214-arena-2"></script>
 <script defer src="training-doorprize.js?v=20261215-circuit-stages-3"></script>
-<script defer src="training-attendance.js?v=20261215-direct-checkout"></script>
+<script defer src="training-attendance.js?v=20261215-compact"></script>
 <script defer src="training.js?v=20261215-direct-checkout"></script>
 </head>
 <body data-training-role="participant">
@@ -23,11 +23,10 @@
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="connection" role="status" class="connection"></div>
 <section id="participantView" hidden>
-<div class="steps"><span>01 · Identitas peserta</span><span>02 · Pre-test</span><span>03 · Materi training</span><span>04 · Post-test</span></div>
 <section id="attendanceParticipant" class="card" hidden></section>
-<section id="registration" class="card narrow" hidden><p class="eyebrow">SELAMAT DATANG</p><h2>Daftar sebagai peserta</h2><p>Gunakan perangkat dan browser yang sama untuk pre-test dan post-test.</p><form id="registerForm"><label for="name">Nama lengkap</label><input id="name" name="name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Nama yang akan tercantum pada laporan"><label for="department">Bagian / Departemen</label><input id="department" name="department" required maxlength="100" placeholder="Contoh: Engineering"><label for="joinCode">Kode bergabung</label><input id="joinCode" name="code" required maxlength="20" autocomplete="off" placeholder="Kode dari trainer"><button type="submit">Daftar & lanjutkan</button></form></section>
-<section id="participantHome" hidden><div class="identity card"><div><p class="eyebrow">PESERTA</p><h2 id="participantName"></h2><p id="participantDepartment"></p></div><span class="badge">Identitas tersimpan</span></div><section id="testIntro" class="card"><h2 id="introTitle"></h2><p id="introText"></p><button id="startTest" hidden>Mulai test</button></section><section class="card"><h2>Hasil assessment Anda</h2><div id="ownResults" class="metrics"></div><p class="muted">Nilai menggunakan skala 0–100. Peningkatan ditampilkan setelah kedua test selesai.</p></section></section>
-<section id="exam" hidden><div class="exam-bar"><div><strong id="examTitle"></strong><p id="answerCount"></p></div><div><span class="timer" id="timer">20:00</span><small id="saveStatus" aria-live="polite">Jawaban tersimpan otomatis</small></div></div><form id="examForm"><div id="questions"></div><section class="card submit-card"><p>Periksa jawaban sebelum mengakhiri test.</p><button type="submit" id="submitTest">Kirim jawaban & lihat nilai</button></section></form></section>
+<section id="registration" class="card narrow" hidden><p class="eyebrow">SELAMAT DATANG</p><h2>Daftar sebagai peserta</h2><form id="registerForm"><label for="name">Nama lengkap</label><input id="name" name="name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Nama yang akan tercantum pada laporan"><label for="department">Bagian / Departemen</label><input id="department" name="department" required maxlength="100" placeholder="Contoh: Engineering"><label for="joinCode">Kode bergabung</label><input id="joinCode" name="code" required maxlength="20" autocomplete="off" placeholder="Kode dari trainer"><button type="submit">Daftar & lanjutkan</button></form></section>
+<section id="participantHome" hidden><div class="identity card"><div><p class="eyebrow">PESERTA</p><h2 id="participantName"></h2><p id="participantDepartment"></p></div><span class="badge">Identitas tersimpan</span></div><section id="testIntro" class="card"><h2 id="introTitle"></h2><p id="introText"></p><button id="startTest" hidden>Mulai test</button></section><section class="card"><h2>Hasil assessment Anda</h2><div id="ownResults" class="metrics"></div></section></section>
+<section id="exam" hidden><div class="exam-bar"><div><strong id="examTitle"></strong><p id="answerCount"></p></div><div><span class="timer" id="timer">20:00</span><small id="saveStatus" aria-live="polite">Jawaban tersimpan otomatis</small></div></div><form id="examForm"><div id="questions"></div><section class="card submit-card"><button type="submit" id="submitTest">Kirim jawaban & lihat nilai</button></section></form></section>
 </section>
 </main><footer>SAE ENERGY · Training & Assessment System <span>Pre-test → Training → Post-test</span></footer>
 </body></html>
