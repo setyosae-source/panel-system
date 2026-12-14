@@ -97,7 +97,7 @@ returns jsonb language sql security invoker set search_path='' as $$
    'winner_participant_id',r.winner_participant_id,'winner_name',(select name from public.training_participants where id=r.winner_participant_id),
    'winner_elapsed_ms',r.winner_elapsed_ms),
    'results',(select coalesce(jsonb_agg(jsonb_build_object('participant_id',p.id,'name',p.name,'department',p.department,
-     'correct',a.correct,'elapsed_ms',a.elapsed_ms,'penalty_ms',a.penalty_ms,'submitted_at',a.submitted_at,'started_at',coalesce(a.started_at,r.released_at+interval '5 seconds'),
+     'correct',a.correct,'elapsed_ms',a.elapsed_ms,'penalty_ms',a.penalty_ms,'progress_turns',case when r.game_key='generator' then coalesce((a.game_progress->>'turns')::int,0) end,'progress_houses',case when r.game_key='generator' then coalesce((a.game_progress->>'houses')::int,0) end,'game_checks',coalesce((a.game_progress->>'checks')::int,0),'submitted_at',a.submitted_at,'started_at',coalesce(a.started_at,r.released_at+interval '5 seconds'),
      'status',case when a.submitted_at is not null then case when a.correct then 'Benar' else 'Salah' end when r.state='draft' then 'Belum dibuka' when r.state='closed' then 'Tidak menjawab' when a.started_at is not null and a.started_manually then 'Mengerjakan' when clock_timestamp()<r.released_at+interval '5 seconds' then 'Menunggu Mulai' else 'Mulai otomatis' end)
      order by a.correct desc nulls last,a.elapsed_ms asc nulls last,a.submitted_at asc nulls last,p.id),'[]')
      from public.training_attendance t join public.training_participants p on p.id=t.participant_id

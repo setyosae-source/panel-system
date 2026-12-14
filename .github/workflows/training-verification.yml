@@ -8,6 +8,10 @@ on:
       - 'training-attendance.js'
       - 'training-doorprize.js'
       - 'training-games.js'
+      - 'training-game-art.js'
+      - 'training-arena.js'
+      - 'training-arena.css'
+      - 'tests/training-arena-browser.e2e.cjs'
       - 'training-games.css'
       - 'supabase/training-games.sql'
       - 'tests/training-games-browser.e2e.cjs'
@@ -44,6 +48,7 @@ jobs:
           node tests/training-browser.e2e.cjs
           node tests/training-attendance-browser.e2e.cjs
           node tests/training-games-browser.e2e.cjs
+          node tests/training-arena-browser.e2e.cjs
       - name: Preserve browser evidence
         if: always()
         uses: actions/upload-artifact@v4
