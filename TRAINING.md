@@ -2,7 +2,9 @@
 
 Participant: `https://sae-energy.site/training.html`
 
-Trainer: `https://sae-energy.site/training.html?trainer=1`
+Trainer: `https://sae-energy.site/training-trainer.html`
+
+The participant page has no trainer login or dashboard controls. Legacy `training.html?trainer=1` URLs redirect to the dedicated trainer page, preserving the session. QR codes and shared participant links continue to open `training.html`.
 
 Default session: `skpi-i7267`, using the existing 30 CEG questions in SAE Supabase.
 

@@ -2,14 +2,16 @@
 (() => {
   'use strict';
   const ENDPOINT='https://sswslwddemackxrrbpre.supabase.co/functions/v1/training-api';
-  const params=new URLSearchParams(location.search), session=params.get('session')||'skpi-i7267', trainer=params.get('trainer')==='1';
+  const params=new URLSearchParams(location.search), session=params.get('session')||'skpi-i7267', trainer=document.body.dataset.trainingRole==='trainer';
+  // Keep previously shared trainer URLs working while each page has a fixed role.
+  if(!trainer&&params.get('trainer')==='1'){const target=new URL('training-trainer.html',location.href);target.search=location.search;target.searchParams.delete('trainer');location.replace(target.href);return;}
   const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const key=`sae_training_${session}`, trainerKey='sae_training_trainer';
-  let token=localStorage.getItem(key)||'', trainerToken=sessionStorage.getItem(trainerKey)||localStorage.getItem('sae_secure_session_v1')||'';
+  let token=trainer?'':localStorage.getItem(key)||'', trainerToken=trainer?(sessionStorage.getItem(trainerKey)||localStorage.getItem('sae_secure_session_v1')||''):'';
   let state=null, answers={}, examPhase='', examKey='', deadline=0, offset=0, dirty=false, saveTimer, polling=false, saving=null, submitting=false, dashboardReady=false, lastSync=0;
   const phaseLabel={closed:'Menunggu / Materi training',pre:'Pre-test dibuka',post:'Post-test dibuka',finished:'Training selesai'};
   function notice(message=''){$('notice').textContent=message;}
-  function show(id,visible){$(id).hidden=!visible;}
+  function show(id,visible){const node=$(id);if(node)node.hidden=!visible;}
   async function api(action,data={}){
     const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),18000);
     try{
@@ -130,20 +132,20 @@
     doc.getPages().forEach((p,i)=>{p.drawText(`SAE ENERGY | Project ${clean(data.session.project_no)}`,{x:42,y:30,size:8,font,color:grey});p.drawText(`${i+1} / ${doc.getPageCount()}`,{x:510,y:30,size:8,font,color:grey});});
     download(await doc.save(),`Laporan_Training_${session}_${new Date().toISOString().slice(0,10)}.pdf`,'application/pdf');
   }
-  $('participantLink').href=`training.html?session=${encodeURIComponent(session)}`;$('trainerLink').href=`training.html?trainer=1&session=${encodeURIComponent(session)}`;
-  show('participantView',!trainer);show('trainerView',trainer);$('joinCode').value=params.get('code')||'';
-  $('registerForm').addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{if(!token){token=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem(key,token);}renderParticipant(await api('register',{token,name:$('name').value,department:$('department').value,join_code:$('joinCode').value.trim().toUpperCase()}));});});
-  $('loginForm').addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{const result=await api('login',{username:$('username').value.trim(),password:$('password').value});trainerToken=result.token;sessionStorage.setItem(trainerKey,trainerToken);$('password').value='';await refresh();});});
-  $('startTest').addEventListener('click',e=>run(e.currentTarget,async()=>{renderParticipant(await api('start',{token}));window.scrollTo({top:0,behavior:'smooth'});}));
-  $('examForm').addEventListener('change',e=>{if(!e.target.dataset.question)return;answers[e.target.dataset.question]=Number(e.target.value);dirty=true;persistDraft();updateCount();$('saveStatus').textContent='Menyimpan jawaban…';scheduleSave();});
-  $('examForm').addEventListener('submit',e=>{e.preventDefault();finish().catch(e=>notice(e.message));});
-  $('phaseForm').addEventListener('input',()=>{$('phaseForm').dataset.edited='1';});
-  $('phaseForm').addEventListener('submit',e=>{e.preventDefault();if(!confirm('Terapkan tahap ini? Test yang sedang berjalan akan diakhiri berdasarkan jawaban terakhir tersimpan.'))return;run(e.submitter,async()=>{const result=await api('configure',{phase:$('phase').value,duration_minutes:Number($('duration').value)});delete $('phaseForm').dataset.edited;dashboardReady=false;renderTrainer(result);notice('Tahap dan durasi berhasil diterapkan.');});});
-  $('logout').addEventListener('click',e=>run(e.currentTarget,async()=>{await api('logout');trainerToken='';sessionStorage.removeItem(trainerKey);show('dashboard',false);show('trainerLogin',true);}));
-  $('refresh').addEventListener('click',()=>refresh());
-  $('downloadPdf').addEventListener('click',e=>run(e.currentTarget,report));
-  $('copyLink').addEventListener('click',e=>run(e.currentTarget,async()=>{await navigator.clipboard.writeText(joinUrl);notice('Tautan peserta disalin.');}));
-  $('downloadQr').addEventListener('click',()=>download(qrSvg,`QR_Training_${session}.svg`,'image/svg+xml'));
+  if($('participantLink'))$('participantLink').href=`training.html?session=${encodeURIComponent(session)}`;
+  show('participantView',!trainer);show('trainerView',trainer);if($('joinCode'))$('joinCode').value=params.get('code')||'';
+  $('registerForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{if(!token){token=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem(key,token);}renderParticipant(await api('register',{token,name:$('name').value,department:$('department').value,join_code:$('joinCode').value.trim().toUpperCase()}));});});
+  $('loginForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{const result=await api('login',{username:$('username').value.trim(),password:$('password').value});trainerToken=result.token;sessionStorage.setItem(trainerKey,trainerToken);$('password').value='';await refresh();});});
+  $('startTest')?.addEventListener('click',e=>run(e.currentTarget,async()=>{renderParticipant(await api('start',{token}));window.scrollTo({top:0,behavior:'smooth'});}));
+  $('examForm')?.addEventListener('change',e=>{if(!e.target.dataset.question)return;answers[e.target.dataset.question]=Number(e.target.value);dirty=true;persistDraft();updateCount();$('saveStatus').textContent='Menyimpan jawaban…';scheduleSave();});
+  $('examForm')?.addEventListener('submit',e=>{e.preventDefault();finish().catch(e=>notice(e.message));});
+  $('phaseForm')?.addEventListener('input',()=>{$('phaseForm').dataset.edited='1';});
+  $('phaseForm')?.addEventListener('submit',e=>{e.preventDefault();if(!confirm('Terapkan tahap ini? Test yang sedang berjalan akan diakhiri berdasarkan jawaban terakhir tersimpan.'))return;run(e.submitter,async()=>{const result=await api('configure',{phase:$('phase').value,duration_minutes:Number($('duration').value)});delete $('phaseForm').dataset.edited;dashboardReady=false;renderTrainer(result);notice('Tahap dan durasi berhasil diterapkan.');});});
+  $('logout')?.addEventListener('click',e=>run(e.currentTarget,async()=>{await api('logout');trainerToken='';sessionStorage.removeItem(trainerKey);show('dashboard',false);show('trainerLogin',true);}));
+  $('refresh')?.addEventListener('click',()=>refresh());
+  $('downloadPdf')?.addEventListener('click',e=>run(e.currentTarget,report));
+  $('copyLink')?.addEventListener('click',e=>run(e.currentTarget,async()=>{await navigator.clipboard.writeText(joinUrl);notice('Tautan peserta disalin.');}));
+  $('downloadQr')?.addEventListener('click',()=>download(qrSvg,`QR_Training_${session}.svg`,'image/svg+xml'));
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   setInterval(tick,1000);setInterval(()=>{if(!document.hidden)refresh();if(examKey&&Date.now()-lastSync>15000)$('connection').textContent='Koneksi terputus. Jawaban disimpan di perangkat; tetap buka halaman ini.';},3000);

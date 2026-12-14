@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'training.html'
+      - 'training-trainer.html'
       - 'training.js'
       - 'training.css'
       - 'assets/sae-energy-logo.*'
