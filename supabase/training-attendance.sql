@@ -19,6 +19,19 @@ create table if not exists public.training_doorprize_responses (
  submitted_at timestamptz,answer_index smallint check(answer_index between 0 and 3),correct boolean,elapsed_ms numeric,
  primary key(round_id,participant_id)
 );
+-- Bootstrap game columns so fresh installations can apply this file before training-games.sql.
+create table if not exists public.training_game_templates (
+ game_key text primary key,title text not null,slot text not null check(slot in('opening','closing')),
+ question text not null,config jsonb not null,solution jsonb not null
+);
+alter table public.training_game_templates enable row level security;
+revoke all on public.training_game_templates from anon,authenticated;
+grant all on public.training_game_templates to service_role;
+alter table public.training_doorprize_rounds add column if not exists game_key text references public.training_game_templates(game_key);
+alter table public.training_doorprize_rounds add column if not exists game_config jsonb;
+alter table public.training_doorprize_rounds add column if not exists game_solution jsonb;
+alter table public.training_doorprize_responses add column if not exists game_progress jsonb not null default '{}';
+alter table public.training_doorprize_responses add column if not exists penalty_ms int not null default 0;
 create index if not exists training_doorprize_responses_participant_idx on public.training_doorprize_responses(participant_id);
 alter table public.training_doorprize_rounds enable row level security;
 alter table public.training_doorprize_responses enable row level security;

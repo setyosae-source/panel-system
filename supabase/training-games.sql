@@ -1,4 +1,5 @@
--- Run before training-attendance.sql when installing interactive games.
+-- Install core training schema, then training-attendance.sql, then this file.
+-- Existing attendance deployments: apply this file first, then the updated attendance functions.
 begin;
 create table if not exists public.training_game_templates (
  game_key text primary key,title text not null,slot text not null check(slot in('opening','closing')),
