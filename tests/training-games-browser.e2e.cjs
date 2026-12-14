@@ -10,13 +10,32 @@ const games=[...sql.matchAll(/\('([a-z_]+)','([^']+)','(opening|closing)','([^']
  await p.route('**/functions/v1/training-api',route=>{const b=route.request().postDataJSON();if(b.action==='door_move'){
   const g=games[index],m=b.move;let correct=false;
   if(g.key==='generator'){assert.equal(m.kind,'crank');progress={seq:m.seq,turns:Math.min(g.config.target_turns,(progress.turns||0)+m.turns)};correct=progress.turns===g.config.target_turns;}
+  else if(g.key==='circuit'){
+   assert.equal(m.kind,'solve');const stage=progress.stage||0;assert.equal(m.stage,stage);const valid=JSON.stringify([...m.value].sort())===JSON.stringify([...g.solution.stages[stage].switches].sort());
+   if(!valid)penalty+=2000;
+   progress={stage:stage+(valid?1:0),value:m.value,locked_switches:valid?m.value:(progress.locked_switches||[]),feedback:valid?'Target terhubung':'Jalur belum tepat; penalti 2 detik.'};correct=valid&&progress.stage===4;
+  }
   else{assert.equal(m.kind,'solve');assert(m.move_id);const v=m.value;correct=g.key==='circuit'?JSON.stringify([...v].sort())===JSON.stringify([...g.solution.switches].sort()):g.key==='power_path'?JSON.stringify(v)===JSON.stringify(g.solution.path):g.key==='load_priority'?v.includes('plc')&&v.includes('scada')&&g.config.loads.filter(l=>v.includes(l.id)).reduce((s,l)=>s+l.watts,0)<=1000:JSON.stringify(v)===JSON.stringify(g.solution);progress={value:v,feedback:correct?'Tantangan selesai':'Susunan belum tepat. Periksa kembali; penalti 2 detik.'};if(!correct)penalty+=2000;}
   if(correct){submitted=true;attempts.push({round_id:g.key,sequence:index+1,submitted_at:iso(),correct:true,elapsed_ms:8000+penalty,penalty_ms:penalty,game_key:g.key});if(index===5)out=iso();}
  }return route.fulfill({json:data()});});
  async function openGame(i){index=i;submitted=false;penalty=0;progress={};await p.goto(base+'/training.html?session=games-qa');await p.locator('#trainingGame').waitFor();assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Game '+games[i].key+' overflow');await p.screenshot({path:'test-results/game-'+games[i].key+'-mobile.png',fullPage:true});}
  async function solved(){await p.locator('.door-result').waitFor({timeout:20000});assert.match(await p.locator('.door-result').textContent(),/Jawaban benar/);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  await openGame(0);const wheel=p.locator('.game-wheel');await wheel.scrollIntoViewIfNeeded();assert.equal(await wheel.getAttribute('aria-valuemax'),'30');assert.equal(await p.locator('.generator-meter').getAttribute('max'),'30');assert.match(await p.locator('.game-surface').textContent(),/6 putaran menyalakan satu rumah/);const box=await wheel.boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2,r=box.width*.36;await p.mouse.move(cx+r,cy);await p.mouse.down();for(let i=1;i<=(games[0].config.target_turns+2)*24;i++){const a=i/24*Math.PI*2;await p.mouse.move(cx+Math.cos(a)*r,cy+Math.sin(a)*r);if(i===12*24){assert.equal(submitted,false,'12 turns must not complete the longer game');}}await p.mouse.up();await solved();console.log('PASS touch-sized generator wheel drag, server progress, five lit houses and completion');
- await openGame(1);await p.locator('[data-switch=S1]').click();await p.locator('.game-check').click();await p.locator('.game-feedback').filter({hasText:'belum tepat'}).waitFor();assert.match(await p.locator('.game-penalty').textContent(),/2 detik/);assert.equal(await p.locator('[data-switch]').count(),12);for(const id of games[1].solution.switches.filter(id=>id!=='S1'))await p.locator('[data-switch='+id+']').click();assert(await p.locator('[data-load=control]').evaluate(n=>n.classList.contains('powered')));await p.locator('.game-check').click();await solved();
+ await openGame(1);assert.equal(await p.locator('[data-switch]').count(),12);assert.equal(await p.locator('.circuit-stages li').count(),4);
+ // Wrong target and incomplete path do not advance.
+ await p.locator('[data-switch=S1]').click();await p.locator('.game-check').click();await p.locator('.game-feedback').filter({hasText:'belum tepat'}).waitFor();assert.equal(progress.stage,0);assert.match(await p.locator('.game-penalty').textContent(),/2 detik/);await p.locator('[data-switch=S1]').click();
+ for(let stage=0;stage<4;stage++){
+  assert.match(await p.locator('.circuit-target').textContent(),new RegExp('TARGET '+(stage+1)+' / 4'));
+  const previous=stage?games[1].solution.stages[stage-1].switches:[];
+  for(const id of games[1].solution.stages[stage].switches.filter(id=>!previous.includes(id)))await p.locator('[data-switch='+id+']').click();
+  await p.locator('.game-check').click();
+  if(stage<3){
+   await p.locator('.circuit-target').filter({hasText:'TARGET '+(stage+2)+' / 4'}).waitFor();assert.equal(submitted,false);
+   const locked=p.locator('[data-switch='+games[1].solution.stages[stage].switches[0]+']');assert.equal(await locked.getAttribute('aria-disabled'),'true');await locked.click();assert.equal(await locked.getAttribute('aria-pressed'),'true');
+   await p.reload();await p.locator('.circuit-target').filter({hasText:'TARGET '+(stage+2)+' / 4'}).waitFor();assert.equal(await p.locator('.circuit-stages li.done').count(),stage+1);
+  }
+ }
+ await solved();await p.locator('.ups-normal').waitFor();assert.match(await p.locator('.ups-ready').textContent(),/BYPASS SIAGA/);await p.screenshot({path:'test-results/game-circuit-ups-normal-mobile.png',fullPage:true});console.log('PASS four server-confirmed circuit targets in order, locked paths, refresh recovery and normal UPS animation');
  await openGame(2);for(const [component,fun] of Object.entries(games[2].solution)){await p.locator('[data-component='+component+']').click();await p.locator('[data-function='+fun+']').click();}await p.screenshot({path:'test-results/game-components-matched-mobile.png',fullPage:true});await p.reload();await p.locator('#trainingGame').waitFor();assert.equal(await p.locator('.game-component.paired').count(),4);await p.locator('.game-check').click();await solved();
  await openGame(3);await p.locator('[data-node=battery]').click();await p.locator('[data-node=inverter]').click();await p.locator('[data-node=load]').click();await p.locator('.game-check').click();await solved();
  await openGame(4);assert.match(await p.locator('.game-hmi').textContent(),/18%/);await p.locator('[data-alarm=diagnosis]').selectOption('battery');await p.locator('[data-alarm=action]').selectOption('monitor_prepare');await p.locator('.game-check').click();await solved();
