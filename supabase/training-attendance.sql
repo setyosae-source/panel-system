@@ -69,7 +69,7 @@ with facts as (
 select to_jsonb(f)||jsonb_build_object(
  'complete',in1 and out1 and in2 and out2 and pre_done and post_done and opening_done and closing_done and not date_mismatch,
  'status',case when date_mismatch then 'Perlu verifikasi tanggal' when in1 and out1 and in2 and out2 and pre_done and post_done and opening_done and closing_done then 'Lengkap' when in1 and out1 and in2 and out2 then 'Absensi lengkap; assessment belum lengkap' else 'Belum lengkap' end,
- 'doorprize',(select coalesce(jsonb_agg(jsonb_build_object('round_id',r.id,'sequence',r.sequence,'slot',r.slot,'is_final',r.is_final,'correct',a.correct,'elapsed_ms',a.elapsed_ms,'submitted_at',a.submitted_at) order by r.sequence),'[]') from public.training_doorprize_responses a join public.training_doorprize_rounds r on r.id=a.round_id where a.participant_id=p_id),
+ 'doorprize',(select coalesce(jsonb_agg(jsonb_build_object('round_id',r.id,'sequence',r.sequence,'slot',r.slot,'is_final',r.is_final,'correct',a.correct,'elapsed_ms',a.elapsed_ms,'penalty_ms',a.penalty_ms,'submitted_at',a.submitted_at) order by r.sequence),'[]') from public.training_doorprize_responses a join public.training_doorprize_rounds r on r.id=a.round_id where a.participant_id=p_id),
  'records',(select coalesce(jsonb_agg(jsonb_build_object('day_no',day_no,'checked_in_at',checked_in_at,'checked_out_at',checked_out_at) order by day_no),'[]') from public.training_attendance where participant_id=p_id)
 ) from facts f
 $$;
@@ -79,12 +79,12 @@ grant execute on function public.training_attendance_summary(uuid) to service_ro
 create or replace function public.training_doorprize_board(p_round uuid)
 returns jsonb language sql security invoker set search_path='' as $$
  select jsonb_build_object('server_time',clock_timestamp(),'round',jsonb_build_object(
-   'id',r.id,'sequence',r.sequence,'slot',r.slot,'state',r.state,'is_final',r.is_final,
+   'id',r.id,'sequence',r.sequence,'slot',r.slot,'state',r.state,'is_final',r.is_final,'game_key',r.game_key,
    'released_at',r.released_at,'auto_start_at',r.released_at+interval '5 seconds',
    'winner_participant_id',r.winner_participant_id,'winner_name',(select name from public.training_participants where id=r.winner_participant_id),
    'winner_elapsed_ms',r.winner_elapsed_ms),
    'results',(select coalesce(jsonb_agg(jsonb_build_object('participant_id',p.id,'name',p.name,'department',p.department,
-     'correct',a.correct,'elapsed_ms',a.elapsed_ms,'submitted_at',a.submitted_at,'started_at',coalesce(a.started_at,r.released_at+interval '5 seconds'),
+     'correct',a.correct,'elapsed_ms',a.elapsed_ms,'penalty_ms',a.penalty_ms,'submitted_at',a.submitted_at,'started_at',coalesce(a.started_at,r.released_at+interval '5 seconds'),
      'status',case when a.submitted_at is not null then case when a.correct then 'Benar' else 'Salah' end when r.state='draft' then 'Belum dibuka' when r.state='closed' then 'Tidak menjawab' when a.started_at is not null and a.started_manually then 'Mengerjakan' when clock_timestamp()<r.released_at+interval '5 seconds' then 'Menunggu Mulai' else 'Mulai otomatis' end)
      order by a.correct desc nulls last,a.elapsed_ms asc nulls last,a.submitted_at asc nulls last,p.id),'[]')
      from public.training_attendance t join public.training_participants p on p.id=t.participant_id
@@ -98,7 +98,7 @@ grant execute on function public.training_doorprize_board(uuid) to service_role;
 create or replace function public.training_doorprize_service(p_action text,p_session text,p_payload jsonb default '{}')
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare s public.training_sessions%rowtype;p public.training_participants%rowtype;r public.training_doorprize_rounds%rowtype;a public.training_doorprize_responses%rowtype;
- v_id uuid;v_question text;v_options jsonb;v_correct int;v_slot text;v_final boolean;v_now timestamptz;v_auto timestamptz;v_hash text;v_answer int;v_original int;v_question_data jsonb;v_meta jsonb;v_winner uuid;v_elapsed numeric;
+ v_id uuid;v_question text;v_options jsonb;v_correct int;v_slot text;v_final boolean;v_now timestamptz;v_auto timestamptz;v_hash text;v_answer int;v_original int;v_question_data jsonb;v_meta jsonb;v_winner uuid;v_elapsed numeric;v_game public.training_game_templates%rowtype;v_eval jsonb;
 begin
  select * into s from public.training_sessions where id=p_session for update;
  if not found then raise exception 'Sesi training tidak ditemukan'; end if;
@@ -106,14 +106,18 @@ begin
    if not s.attendance_enabled or s.attendance_closed_at is not null then raise exception 'Absensi belum aktif atau kegiatan sudah ditutup'; end if;
    v_slot:=p_payload->>'slot';v_final:=coalesce((p_payload->>'is_final')::boolean,false);
    if v_slot not in('opening','closing') or (v_final and v_slot<>'closing') then raise exception 'Pilih sesi awal atau akhir; ronde penutup hanya untuk sesi akhir'; end if;
-   if nullif(p_payload->>'bank_question_id','') is not null then
+   if nullif(p_payload->>'game_key','') is not null then
+     select * into v_game from public.training_game_templates where game_key=p_payload->>'game_key';
+     if not found then raise exception 'Game tidak ditemukan'; end if;
+     v_question:=v_game.question;v_options:='["Game","A","B","C"]';v_correct:=0;
+   elsif nullif(p_payload->>'bank_question_id','') is not null then
      select question,options,correct_index into v_question,v_options,v_correct from public.training_questions where session_id=s.id and id=(p_payload->>'bank_question_id')::int;
    else v_question:=trim(p_payload->>'question');v_options:=p_payload->'options';v_correct:=(p_payload->>'correct_index')::int; end if;
    if length(coalesce(v_question,'')) not between 8 and 1000 or jsonb_typeof(v_options) is distinct from 'array' then raise exception 'Isi pertanyaan dan empat pilihan jawaban'; end if;
    if jsonb_array_length(v_options)<>4 or v_correct not between 0 and 3 or v_correct is null then raise exception 'Pilih empat opsi dan satu jawaban benar'; end if;
    if exists(select 1 from jsonb_array_elements(v_options) x where jsonb_typeof(x)<>'string' or length(trim(x#>>'{}')) not between 1 and 300) or (select count(distinct x) from jsonb_array_elements(v_options) x)<>4 then raise exception 'Keempat opsi harus terisi dan berbeda'; end if;
-   insert into public.training_doorprize_rounds(session_id,sequence,slot,question,options,correct_index,is_final)
-   values(s.id,(select coalesce(max(sequence),0)+1 from public.training_doorprize_rounds where session_id=s.id),v_slot,v_question,v_options,v_correct,v_final) returning * into r;
+   insert into public.training_doorprize_rounds(session_id,sequence,slot,question,options,correct_index,is_final,game_key,game_config,game_solution)
+   values(s.id,(select coalesce(max(sequence),0)+1 from public.training_doorprize_rounds where session_id=s.id),v_slot,v_question,v_options,v_correct,v_final,v_game.game_key,v_game.config,v_game.solution) returning * into r;
    return jsonb_build_object('round_id',r.id);
  end if;
  if p_action='door_state' then
@@ -155,14 +159,26 @@ begin
    if p_action='door_state' and r.state='released' and a.participant_id is null and v_now>=v_auto and s.attendance_closed_at is null and exists(select 1 from public.training_attendance where participant_id=p.id and day_no=2 and checked_out_at is null) then
      insert into public.training_doorprize_responses(round_id,participant_id,started_at,started_manually,revealed_at) values(r.id,p.id,v_auto,false,v_now) returning * into a;
    end if;
-   if p_action in('door_start','door_submit') and a.submitted_at is null then
+   if p_action in('door_start','door_submit','door_move') and a.submitted_at is null then
      if s.attendance_closed_at is not null or r.state<>'released' then raise exception 'Ronde atau kegiatan sudah ditutup'; end if;
      if not exists(select 1 from public.training_attendance where participant_id=p.id and day_no=2 and checked_out_at is null) then raise exception 'Absen masuk hari kedua terlebih dahulu'; end if;
      if a.participant_id is null then
-       if p_action='door_submit' and v_now<v_auto then raise exception 'Tekan Mulai sebelum menjawab'; end if;
+       if p_action in('door_submit','door_move') and v_now<v_auto then raise exception 'Tekan Mulai sebelum menjawab'; end if;
        insert into public.training_doorprize_responses(round_id,participant_id,started_at,started_manually,revealed_at) values(r.id,p.id,least(v_now,v_auto),v_now<v_auto,v_now) returning * into a;
      end if;
+     if p_action='door_move' then
+       if r.game_key is null then raise exception 'Ronde ini menggunakan pilihan ganda'; end if;
+       if r.is_final and not exists(select 1 from public.training_days where session_id=s.id and day_no=2 and checkout_open and closed_at is null) then raise exception 'Absen keluar hari kedua belum dibuka'; end if;
+       v_eval:=public.training_game_evaluate(r.game_config,r.game_solution,a.game_progress,p_payload->'move',greatest(extract(epoch from clock_timestamp()-a.started_at)*1000,0));
+       v_now:=clock_timestamp();
+       update public.training_doorprize_responses set game_progress=v_eval->'progress',penalty_ms=penalty_ms+case when (v_eval->>'wrong')::boolean then 2000 else 0 end where round_id=r.id and participant_id=p.id returning * into a;
+       if (v_eval->>'complete')::boolean then
+         update public.training_doorprize_responses set submitted_at=v_now,correct=true,elapsed_ms=round(greatest(extract(epoch from v_now-started_at)*1000,0),3)+penalty_ms where round_id=r.id and participant_id=p.id returning * into a;
+         if r.is_final then update public.training_attendance set checked_out_at=coalesce(checked_out_at,v_now) where participant_id=p.id and day_no=2; end if;
+       end if;
+     end if;
      if p_action='door_submit' then
+       if r.game_key is not null then raise exception 'Selesaikan tantangan game melalui kontrol permainan'; end if;
        v_answer:=(p_payload->>'answer')::int;
        if v_answer is null or v_answer not between 0 and 3 then raise exception 'Pilih satu jawaban'; end if;
        if r.is_final and not exists(select 1 from public.training_days where session_id=s.id and day_no=2 and checkout_open and closed_at is null) then raise exception 'Absen keluar hari kedua belum dibuka'; end if;
@@ -172,13 +188,13 @@ begin
        if r.is_final then update public.training_attendance set checked_out_at=coalesce(checked_out_at,v_now) where participant_id=p.id and day_no=2; end if;
      end if;
    end if;
-   v_meta:=jsonb_build_object('id',r.id,'sequence',r.sequence,'slot',r.slot,'state',r.state,'is_final',r.is_final,'released_at',r.released_at,'auto_start_at',v_auto);
+   v_meta:=jsonb_build_object('id',r.id,'sequence',r.sequence,'slot',r.slot,'state',r.state,'is_final',r.is_final,'game_key',r.game_key,'released_at',r.released_at,'auto_start_at',v_auto);
    if a.participant_id is not null and a.submitted_at is null and r.state='released' then
-     v_question_data:=jsonb_build_object('round_id',r.id,'question',r.question,'options',(select jsonb_agg(r.options->public.training_option_index(v_hash||r.id::text,r.sequence,i) order by i) from generate_series(0,3) i),'started_at',a.started_at,'started_manually',a.started_manually);
+     v_question_data:=jsonb_build_object('round_id',r.id,'question',r.question,'options',(select jsonb_agg(r.options->public.training_option_index(v_hash||r.id::text,r.sequence,i) order by i) from generate_series(0,3) i),'started_at',a.started_at,'started_manually',a.started_manually,'game',case when r.game_key is not null then jsonb_build_object('key',r.game_key,'config',r.game_config,'progress',a.game_progress,'penalty_ms',a.penalty_ms) end);
    end if;
  end if;
  return jsonb_build_object('server_time',clock_timestamp(),'doorprize_current',v_meta,'doorprize_question',v_question_data,
-   'doorprize_attempts',(select coalesce(jsonb_agg(jsonb_build_object('round_id',x.id,'sequence',x.sequence,'slot',x.slot,'is_final',x.is_final,'started_at',y.started_at,'submitted_at',y.submitted_at,'correct',y.correct,'elapsed_ms',y.elapsed_ms) order by x.sequence),'[]') from public.training_doorprize_responses y join public.training_doorprize_rounds x on x.id=y.round_id where y.participant_id=p.id));
+   'doorprize_attempts',(select coalesce(jsonb_agg(jsonb_build_object('round_id',x.id,'sequence',x.sequence,'slot',x.slot,'is_final',x.is_final,'started_at',y.started_at,'submitted_at',y.submitted_at,'correct',y.correct,'elapsed_ms',y.elapsed_ms,'penalty_ms',y.penalty_ms,'game_key',x.game_key) order by x.sequence),'[]') from public.training_doorprize_responses y join public.training_doorprize_rounds x on x.id=y.round_id where y.participant_id=p.id));
 end $$;
 revoke all on function public.training_doorprize_service(text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.training_doorprize_service(text,text,jsonb) to service_role;
@@ -273,7 +289,7 @@ begin
  end if;
  if p_action='door_board' then return public.training_doorprize_service('door_board',s.id,p_payload); end if;
  if p_action in('door_prepare','door_release','door_close') then perform public.training_doorprize_service(p_action,s.id,p_payload);v_action:='trainer'; end if;
- if p_action in('door_start','door_submit') then perform public.training_doorprize_service(p_action,s.id,p_payload);v_action:='state'; end if;
+ if p_action in('door_start','door_submit','door_move') then perform public.training_doorprize_service(p_action,s.id,p_payload);v_action:='state'; end if;
  if p_action='configure' and p_payload->>'phase'='post' and s.attendance_enabled then update public.training_days set checkin_open=false,checkout_open=true where session_id=s.id and day_no=1 and closed_at is null; end if;
  -- Reopen attendance only through the already-authenticated trainer phase control.
  if p_action='configure' and p_payload->>'phase'<>'finished' and s.attendance_closed_at is not null then
@@ -297,7 +313,7 @@ begin
    select coalesce(jsonb_agg(x.value||jsonb_build_object('attendance',public.training_attendance_summary((x.value->>'id')::uuid)) order by x.ord),'[]') into participant_rows
    from jsonb_array_elements(result->'participants') with ordinality x(value,ord);
    result:=jsonb_set(result,'{participants}',participant_rows);
-   result:=result||jsonb_build_object('doorprize_rounds',(select coalesce(jsonb_agg(to_jsonb(r)||jsonb_build_object('winner_name',(select name from public.training_participants where id=r.winner_participant_id)) order by sequence),'[]') from public.training_doorprize_rounds r where session_id=s.id),'doorprize_bank',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'question',question,'options',options,'correct_index',correct_index) order by id),'[]') from public.training_questions where session_id=s.id));
+   result:=result||jsonb_build_object('doorprize_rounds',(select coalesce(jsonb_agg(to_jsonb(r)||jsonb_build_object('winner_name',(select name from public.training_participants where id=r.winner_participant_id)) order by sequence),'[]') from public.training_doorprize_rounds r where session_id=s.id),'doorprize_games',(select coalesce(jsonb_agg(jsonb_build_object('game_key',game_key,'title',title,'slot',slot) order by case game_key when 'generator' then 1 when 'circuit' then 2 when 'components' then 3 when 'power_path' then 4 when 'alarm' then 5 else 6 end),'[]') from public.training_game_templates),'doorprize_bank',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'question',question,'options',options,'correct_index',correct_index) order by id),'[]') from public.training_questions where session_id=s.id));
  end if;
  return result;
 end $$;

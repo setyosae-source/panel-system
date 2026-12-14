@@ -70,7 +70,7 @@ window.TrainingAttendance=(()=>{
   text('LAPORAN KEPESERTAAN TRAINING',true);text(data.session.title);text(data.session.customer+' | Project '+data.session.project_no);text('Nama: '+data.participant.name);text('Bagian: '+data.participant.department);
   for(const n of[1,2]){const r=rec(data,n);text('Hari '+n+' | Jadwal: '+date(day(data.session,n).scheduled_date),true);text('Masuk: '+stamp(r?.checked_in_at));text('Keluar: '+stamp(r?.checked_out_at));}
   for(const phase of['pre','post']){const a=(data.attempts||[]).find(a=>a.phase===phase);text((phase==='pre'?'Pre-test':'Post-test')+': '+(a?.submitted_at&&a.score!=null?a.score:'Belum selesai'));}
-  for(const a of data.doorprize_attempts||[])text('Door prize ronde '+a.sequence+' ('+(a.slot==='opening'?'awal':'akhir')+'): '+(a.submitted_at?(a.correct?'Benar':'Salah')+' | '+(a.elapsed_ms/1000).toFixed(3)+' detik':'Belum dikirim'));
+  for(const a of data.doorprize_attempts||[])text('Door prize ronde '+a.sequence+' ('+(a.slot==='opening'?'awal':'akhir')+'): '+(a.submitted_at?(a.correct?'Benar':'Salah')+' | '+(a.elapsed_ms/1000).toFixed(3)+' detik (termasuk penalti '+((a.penalty_ms||0)/1000)+' detik)':'Belum dikirim'));
   text('Status: '+(data.attendance?.status||'Belum lengkap'),true);text(data.session.attendance_closed_at?'Kegiatan ditutup: '+stamp(data.session.attendance_closed_at):'Kegiatan belum ditutup trainer.');
   page.drawText(clean('Dicetak '+stamp(new Date().toISOString())),{x:42,y:30,size:8,font});save(await doc.save(),'Kepesertaan_Training_'+data.session.id+'.pdf');
  }
@@ -86,7 +86,24 @@ window.TrainingAttendance=(()=>{
    const cells=[String(i+1),p.name+' / '+p.department,...[1,2].flatMap(n=>[stamp(rec(p,n)?.checked_in_at),stamp(rec(p,n)?.checked_out_at)]),p.attendance?.status||'Belum lengkap'];
    const wrapped=cells.map((c,j)=>lines(c,widths[j]));const h=Math.max(...wrapped.map(a=>a.length))*11+14;if(y-h<55)newPage();wrapped.forEach((c,j)=>c.forEach((line,k)=>text(line,x[j],y-k*11)));y-=h;page.drawLine({start:{x:35,y:y+10},end:{x:807,y:y+10},thickness:.3,color:rgb(.8,.85,.88)});
   }
-  if(data.doorprize_rounds?.length){newPage();text('HASIL DOOR PRIZE HARI KEDUA',35,y,12,true);y-=28;for(const r of data.doorprize_rounds){if(y<70)newPage();text('Ronde '+r.sequence+' | '+(r.slot==='opening'?'Awal':'Akhir')+(r.is_final?' | Absen akhir':'')+' | '+r.state,35,y,9,true);y-=16;text('Pemenang: '+(r.winner_name||'Belum ditetapkan / tidak ada jawaban benar')+(r.winner_elapsed_ms!=null?' | '+(r.winner_elapsed_ms/1000).toFixed(3)+' detik':''),35,y,9);y-=28;}}
+  if(data.doorprize_rounds?.length){
+   function roundPage(){page=doc.addPage([841.89,595.28]);text('HASIL GAME & DOOR PRIZE HARI KEDUA',35,555,14,true);text(data.session.title+' | '+data.session.customer,35,533,10);text('Waktu akhir = durasi server + penalti. Pemenang ditetapkan saat ronde ditutup.',35,513,9);y=480;}
+   roundPage();
+   for(const r of data.doorprize_rounds){
+    if(y<130)roundPage();
+    const title=(data.doorprize_games||[]).find(g=>g.game_key===r.game_key)?.title||'Pilihan ganda';
+    text('Ronde '+r.sequence+' | '+title+' | '+(r.slot==='opening'?'Awal':'Akhir')+(r.is_final?' | Absen akhir':'')+' | '+r.state,35,y,10,true);y-=19;
+    const winnerLines=lines('Pemenang: '+(r.winner_name||'Belum ditetapkan / tidak ada penyelesaian benar')+(r.winner_elapsed_ms!=null?' | '+(r.winner_elapsed_ms/1000).toFixed(3)+' detik':''),760,9);
+    for(const line of winnerLines){text(line,35,y,9);y-=14;}
+    text('Peserta / Bagian',35,y,8,true);text('Hasil',395,y,8,true);text('Waktu akhir',525,y,8,true);text('Penalti',655,y,8,true);y-=18;
+    for(const p of (data.participants||[]).filter(p=>rec(p,2))){
+     const a=(p.attendance?.doorprize||[]).find(a=>a.round_id===r.id),names=lines(p.name+' / '+p.department,340,8),h=Math.max(1,names.length)*12+9;
+     if(y-h<55){roundPage();text('Ronde '+r.sequence+' (lanjutan)',35,y,10,true);y-=22;}
+     names.forEach((n,i)=>text(n,35,y-i*12));text(a?.submitted_at?(a.correct?'Selesai / benar':'Salah'):'Belum selesai',395,y);text(a?.elapsed_ms!=null?(a.elapsed_ms/1000).toFixed(3)+' dtk':'-',525,y);text(((a?.penalty_ms||0)/1000)+' dtk',655,y);y-=h;
+    }
+    y-=20;
+   }
+  }
  }
  return {renderParticipant,renderTrainer,afterRegister,canStart,qrParameters,appendReport};
 })();

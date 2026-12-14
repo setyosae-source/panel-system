@@ -1,0 +1,58 @@
+/* Touch/mouse/keyboard controls. Completion and penalties are validated by the server. */
+window.TrainingGames=(()=>{
+ 'use strict';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const memories=new Map();
+ function render(root,q,send){
+  const g=q.game,c=g.config;let m=memories.get(q.round_id);if(!m){let draft;try{draft=JSON.parse(sessionStorage.getItem('sae_game_'+q.round_id)||'null');}catch{}m={value:draft?.value??g.progress?.value??(c.kind==='components'||c.kind==='alarm'?{}:[]),angle:0,pending:0,draining:false,progress:g.progress||{},penalty:g.penalty_ms||0};memories.set(q.round_id,m);}
+  m.progress=g.progress||{};m.penalty=g.penalty_ms||0;m.send=send;
+  const save=()=>{sessionStorage.setItem('sae_game_'+q.round_id,JSON.stringify({value:m.value}));};
+  if(root.dataset.round===q.round_id){update(root,c,m);return;}
+  root.dataset.round=q.round_id;root.innerHTML=`<p class="game-prompt">${esc(q.question)}</p><div class="game-surface"></div><p class="game-feedback" role="status"></p><p class="game-penalty"></p>`;
+  const surface=root.querySelector('.game-surface');
+  async function solve(button){if(m.solving)return;m.solving=true;button.disabled=true;root.querySelector('.game-feedback').textContent='Memeriksa jawaban…';try{await m.send({kind:'solve',move_id:crypto.randomUUID(),value:JSON.parse(JSON.stringify(m.value))});}catch(e){root.querySelector('.game-feedback').textContent=e.message;}finally{m.solving=false;button.disabled=false;}}
+  const checkButton=()=>{const button=document.createElement('button');button.className='game-check';button.textContent='Periksa & Selesaikan Tantangan';button.onclick=()=>solve(button);surface.append(button);};
+  if(c.kind==='generator'){
+   surface.innerHTML=`<div class="game-houses">${Array.from({length:c.houses},(_,i)=>`<div class="game-house" data-house="${i+1}"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M5 28L30 6L55 28V54H5Z"/><path class="house-window" d="M15 31H25V41H15ZM35 31H45V41H35Z"/><path d="M26 54V44H34V54"/></svg><span>Rumah ${i+1}</span></div>`).join('')}</div><div class="game-generator"><svg class="game-wheel" viewBox="0 0 240 240" role="slider" aria-label="Roda generator: geser melingkar searah jarum jam; tombol panah kanan memutar 30 derajat" tabindex="0" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><circle class="wheel-rim" cx="120" cy="120" r="98"/><g class="wheel-spokes">${[0,60,120,180,240,300].map(a=>`<path d="M120 120L120 25" transform="rotate(${a} 120 120)"/>`).join('')}<circle cx="120" cy="120" r="22"/><circle class="wheel-grip" cx="120" cy="22" r="12"/></g></svg></div><p class="game-energy"></p><p class="muted">Geser roda melingkar searah jarum jam. Setiap 2 putaran menyalakan 1 rumah. Maksimum putaran dihitung sama oleh server untuk semua perangkat.</p>`;
+   const wheel=surface.querySelector('.game-wheel');let last=null,accumulated=0,pointer=null;
+   function advance(delta){if(delta<=0)return;m.angle+=delta;accumulated+=delta;surface.querySelector('.wheel-spokes').style.transform=`rotate(${m.angle}rad)`;while(accumulated>=Math.PI*2){accumulated-=Math.PI*2;m.pending++;}drain();}
+   function angle(e){const r=wheel.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);}
+   wheel.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;wheel.setPointerCapture(pointer);last=angle(e);};
+   wheel.onpointermove=e=>{if(e.pointerId!==pointer||last===null)return;const next=angle(e);let delta=next-last;if(delta>Math.PI)delta-=Math.PI*2;if(delta< -Math.PI)delta+=Math.PI*2;last=next;advance(delta);};
+   wheel.onpointerup=wheel.onpointercancel=e=>{if(e.pointerId===pointer){last=null;pointer=null;}};
+   wheel.onkeydown=e=>{if(['ArrowRight','ArrowUp',' '].includes(e.key)){e.preventDefault();advance(Math.PI/6+.000001);}};
+   async function drain(){if(m.draining||!m.pending)return;m.draining=true;try{while(m.pending&&root.isConnected){const turns=Math.min(3,m.pending),seq=(m.progress.seq||0)+1;try{await m.send({kind:'crank',seq,turns});m.pending-=turns;}catch{break;}}}finally{m.draining=false;}}
+  }else if(c.kind==='circuit'){
+   const nodes=new Map(c.nodes.map(n=>[n.id,n]));
+   surface.innerHTML=`<svg class="game-circuit" viewBox="0 0 340 405" aria-label="Diagram kabel: sambungkan sumber ke Ruang Kontrol">${c.edges.map(([a,b])=>{const x=nodes.get(a),y=nodes.get(b);return `<path data-wire="${a}|${b}" d="M${x.x} ${x.y} L${y.x} ${y.y}"/>`;}).join('')}${c.nodes.map(n=>n.type==='switch'?`<g data-switch="${n.id}" role="button" tabindex="0" aria-label="Switch ${n.id}" aria-pressed="false"><rect x="${n.x-22}" y="${n.y-16}" width="44" height="32" rx="7"/><text x="${n.x}" y="${n.y+5}">${n.label}</text></g>`:n.type==='junction'?`<circle cx="${n.x}" cy="${n.y}" r="5"/>`:`<g data-load="${n.id}"><circle cx="${n.x}" cy="${n.y}" r="18"/><text x="${n.x}" y="${n.y+32}">${esc(n.label)}</text></g>`).join('')}</svg><p class="game-switch-summary"></p>`;
+   surface.querySelectorAll('[data-switch]').forEach(button=>{const toggle=()=>{const id=button.dataset.switch;m.value=m.value.includes(id)?m.value.filter(x=>x!==id):[...m.value,id];save();update(root,c,m);};button.onclick=toggle;button.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();toggle();}};});checkButton();
+  }else if(c.kind==='components'){
+   surface.innerHTML=`<div class="game-match-grid"><div><h3>Komponen</h3>${c.components.map(v=>`<button type="button" class="game-component secondary" draggable="true" data-component="${v.id}">${esc(v.label)}</button>`).join('')}</div><div><h3>Fungsi</h3>${c.functions.map(v=>`<button type="button" class="game-function secondary" data-function="${v.id}">${esc(v.label)}<small></small></button>`).join('')}</div></div><p class="muted">Di HP: ketuk komponen, lalu ketuk fungsinya. Pasangan dapat diperbaiki sebelum diperiksa.</p>`;
+   surface.querySelectorAll('[data-component]').forEach(b=>{b.onclick=()=>{m.selected=b.dataset.component;update(root,c,m);};b.ondragstart=e=>{m.selected=b.dataset.component;e.dataTransfer.setData('text/plain',m.selected);};});
+   function assign(id){if(!m.selected)return;for(const key of Object.keys(m.value))if(m.value[key]===id)delete m.value[key];m.value[m.selected]=id;m.selected=null;save();update(root,c,m);}
+   surface.querySelectorAll('[data-function]').forEach(b=>{b.onclick=()=>assign(b.dataset.function);b.ondragover=e=>e.preventDefault();b.ondrop=e=>{e.preventDefault();m.selected=e.dataTransfer.getData('text/plain');if(c.components.some(v=>v.id===m.selected))assign(b.dataset.function);};});checkButton();
+  }else if(c.kind==='power_path'){
+   surface.innerHTML=`<ol class="game-path" aria-label="Urutan aliran daya"></ol><div class="game-path-options">${c.nodes.map(n=>`<button type="button" class="secondary" data-node="${n.id}">${esc(n.label)}</button>`).join('')}</div><button class="secondary game-undo" type="button">Hapus langkah terakhir</button>`;
+   surface.querySelectorAll('[data-node]').forEach(b=>{b.onclick=()=>{if(m.value.length<c.length&&!m.value.includes(b.dataset.node)){m.value.push(b.dataset.node);save();update(root,c,m);}};});surface.querySelector('.game-undo').onclick=()=>{m.value.pop();save();update(root,c,m);};checkButton();
+  }else if(c.kind==='alarm'){
+   surface.innerHTML=`<div class="game-hmi"><strong>UPS · HMI SIMULASI</strong><div>INPUT AC <b class="hmi-alert">${esc(c.hmi.input_ac)}</b></div><div>MODE <b>${esc(c.hmi.mode)}</b></div><div>BATTERY <b>${c.hmi.battery_percent}%</b></div><div>LOAD <b>${c.hmi.load_percent}%</b></div></div><label>Kondisi UPS<select data-alarm="diagnosis"><option value="">Pilih kondisi</option>${c.diagnoses.map(v=>`<option value="${v.id}">${esc(v.label)}</option>`).join('')}</select></label><label>Tindakan awal<select data-alarm="action"><option value="">Pilih tindakan</option>${c.actions.map(v=>`<option value="${v.id}">${esc(v.label)}</option>`).join('')}</select></label>`;
+   surface.querySelectorAll('[data-alarm]').forEach(s=>{s.value=m.value[s.dataset.alarm]||'';s.onchange=()=>{m.value[s.dataset.alarm]=s.value;save();};});checkButton();
+  }else if(c.kind==='load_priority'){
+   surface.innerHTML=`<div class="game-load-meter"><strong class="game-load-total"></strong><progress max="${c.capacity_w}" value="0"></progress></div><div class="game-load-list">${c.loads.map(l=>`<label><input type="checkbox" data-load-choice="${l.id}"><span>${esc(l.label)}<small>${l.watts} W · ${l.critical?'KRITIS — wajib menyala':'Pendukung'}</small></span></label>`).join('')}</div><p class="muted">Semua beban kritis harus menyala. Kombinasi beban pendukung boleh berbeda selama total tidak melebihi kapasitas.</p>`;
+   surface.querySelectorAll('[data-load-choice]').forEach(b=>{b.checked=m.value.includes(b.dataset.loadChoice);b.onchange=()=>{m.value=b.checked?[...m.value,b.dataset.loadChoice]:m.value.filter(v=>v!==b.dataset.loadChoice);save();update(root,c,m);};});checkButton();
+  }
+  update(root,c,m);
+ }
+ function update(root,c,m){
+  root.querySelector('.game-feedback').textContent=m.progress.feedback||'';root.querySelector('.game-penalty').textContent='Penalti: '+(m.penalty/1000).toFixed(0)+' detik'+(c.kind!=='generator'?' · Susunan salah +2 detik':'');
+  if(c.kind==='generator'){const turns=m.progress.turns||0;root.querySelectorAll('[data-house]').forEach(h=>h.classList.toggle('lit',Number(h.dataset.house)<=Math.floor(turns/c.turns_per_house)));root.querySelector('.game-energy').textContent=`${turns} / ${c.target_turns} putaran · ${Math.floor(turns/c.turns_per_house)} / ${c.houses} rumah menyala`;root.querySelector('.game-wheel').setAttribute('aria-valuenow',turns);}
+  if(c.kind==='circuit'){
+   const powered=new Set(['source']);let changed=true;while(changed){changed=false;for(const [a,b] of c.edges){if(powered.has(a)&&!powered.has(b)){const node=c.nodes.find(n=>n.id===b);if(node.type!=='switch'||m.value.includes(b)){powered.add(b);changed=true;}}}}
+   root.querySelectorAll('[data-switch]').forEach(b=>{const on=m.value.includes(b.dataset.switch);b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on);});root.querySelectorAll('[data-load]').forEach(n=>n.classList.toggle('powered',powered.has(n.dataset.load)));root.querySelectorAll('[data-wire]').forEach(n=>{const [a,b]=n.dataset.wire.split('|');n.classList.toggle('powered',powered.has(a)&&powered.has(b));});root.querySelector('.game-switch-summary').textContent='Switch ON: '+(m.value.join(', ')||'belum ada');
+  }
+  if(c.kind==='components'){root.querySelectorAll('[data-component]').forEach(b=>{b.classList.toggle('chosen',b.dataset.component===m.selected);b.classList.toggle('paired',!!m.value[b.dataset.component]);});root.querySelectorAll('[data-function]').forEach(b=>{const component=c.components.find(v=>m.value[v.id]===b.dataset.function);b.querySelector('small').textContent=component?'↳ '+component.label:'Belum dipasangkan';});}
+  if(c.kind==='power_path'){root.querySelector('.game-path').innerHTML=Array.from({length:c.length},(_,i)=>`<li>${i+1}. ${esc(c.nodes.find(n=>n.id===m.value[i])?.label||'Pilih komponen')}</li>`).join('');root.querySelectorAll('[data-node]').forEach(b=>b.disabled=m.value.includes(b.dataset.node)||m.value.length>=c.length);}
+  if(c.kind==='load_priority'){const total=c.loads.filter(l=>m.value.includes(l.id)).reduce((s,l)=>s+l.watts,0),over=total>c.capacity_w;root.querySelector('.game-load-total').textContent=total+' / '+c.capacity_w+' W'+(over?' · OVERLOAD':'');root.querySelector('.game-load-meter').classList.toggle('overload',over);root.querySelector('progress').value=total;}
+ }
+ return {render};
+})();
