@@ -77,6 +77,11 @@ const base=process.env.TRAINING_BASE_URL||'https://sae-energy.site',fixture=proc
  assert.equal(await d.locator('#resultRows tr').count(),75);assert.equal(await d.locator('#qr svg').count(),1);
  const join=new URL(await d.locator('#joinLink').getAttribute('href'));assert.equal(join.pathname,'/training.html');assert.equal(join.searchParams.get('code'),'MOCKCODE');assert.equal(join.searchParams.has('trainer'),false);
  await d.locator('#phase').selectOption('pre');await d.locator('#phaseForm button').click();await d.locator('#phaseBadge').filter({hasText:'Pre-test dibuka'}).waitFor();
+ await d.locator('#phase').selectOption('finished');await d.locator('#phaseForm button').click();await d.locator('#phaseBadge').filter({hasText:'Training selesai'}).waitFor();
+ assert.equal(await d.locator('#phaseForm button').textContent(),'Buka ulang tahap test');
+ await d.locator('#phase').selectOption('pre');await d.locator('#phaseForm button').click();await d.locator('#phaseBadge').filter({hasText:'Pre-test dibuka'}).waitFor();
+ assert.equal(await d.locator('#resultRows tr').count(),75);
+ console.log('PASS reopen finished trainer session and preserve existing result rows');
  const qrWait=d.waitForEvent('download');await d.locator('#downloadQr').click();await(await qrWait).saveAs('test-results/qr.svg');assert.match(fs.readFileSync('test-results/qr.svg','utf8'),/<svg/);
  const pdfWait=d.waitForEvent('download');await d.locator('#downloadPdf').click();await(await pdfWait).saveAs('test-results/report.pdf');
  const bytes=fs.readFileSync('test-results/report.pdf');assert.equal(bytes.subarray(0,4).toString(),'%PDF');

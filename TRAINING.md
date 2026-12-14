@@ -33,3 +33,5 @@ Run operational regressions from the repository root: `node --test tests/*.test.
 `tests/training-api.e2e.cjs` requires a disposable session starting with `e2e-` and a private JSON file containing a temporary trainer token, via `TRAINING_E2E_AUTH_FILE`. Never commit credentials. It checks authorization, registration, key secrecy, autosave, scoring, repeat submissions, paired tests, and trainer results. Remove test fixture accounts, sessions, questions, participants, attempts, and server sessions after testing.
 
 The current 15-question bank starts with UPS terminology and common uses, then covers AC/DC, rectifier, inverter, battery operation, floating, bypass, HMI, alarms, and safety. Participants do not receive answer keys. The API supplies question counts for page text, progress, submission checks, scoring, and trainer reports.
+
+A trainer can reopen a finished session by selecting a phase and confirming the reopen action. Existing participant attempts and submitted scores are preserved; reopening does not provide a retake. Switching directly from post-test to pre-test still requires finishing the session first.

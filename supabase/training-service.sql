@@ -27,7 +27,8 @@ begin
  if p_action='configure' then
    v_phase:=p_payload->>'phase';
    if v_phase not in ('closed','pre','post','finished') then raise exception 'Tahap tidak valid'; end if;
-   if s.phase='finished' and v_phase<>'finished' or s.phase='post' and v_phase='pre' then raise exception 'Tahap test tidak dapat diulang'; end if;
+   -- Reopening a finished session preserves immutable participant attempts.
+   if s.phase='post' and v_phase='pre' then raise exception 'Selesaikan sesi terlebih dahulu sebelum membuka kembali pre-test'; end if;
    if (p_payload->>'duration_minutes')::int not between 1 and 120 then raise exception 'Durasi harus 1-120 menit'; end if;
    -- End the previous test before changing phase; saved responses remain reportable.
    if s.phase<>v_phase then
