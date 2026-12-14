@@ -24,7 +24,7 @@ begin
    d:=public.training_portal('door_move','e2e-games-qa',jsonb_build_object('token',token,'round_id',rid,'move','{"kind":"crank","seq":1,"turns":3}'::jsonb));
    if (select (game_progress->>'turns')::int from public.training_doorprize_responses where round_id=rid)>1 then raise exception 'Generator speed cap failed'; end if;
    update public.training_doorprize_responses set started_at=clock_timestamp()-interval '10 seconds' where round_id=rid;
-   for idx in 2..5 loop perform public.training_portal('door_move','e2e-games-qa',jsonb_build_object('token',token,'round_id',rid,'move',jsonb_build_object('kind','crank','seq',idx,'turns',3)));end loop;
+   for idx in 2..(ceil((g.config->>'target_turns')::numeric/3)::int+1) loop perform public.training_portal('door_move','e2e-games-qa',jsonb_build_object('token',token,'round_id',rid,'move',jsonb_build_object('kind','crank','seq',idx,'turns',3)));end loop;
   else
    move:=jsonb_build_object('kind','solve','move_id','wrong-check-'||g.game_key,'value','null'::jsonb);
    if g.game_key in('circuit','load_priority') then move:=jsonb_set(move,'{value}','[]');end if;
