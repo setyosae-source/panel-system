@@ -25,7 +25,7 @@
     finally{clearTimeout(timeout);}
   }
   async function run(button,fn){button.disabled=true;notice();try{await fn();}catch(e){notice(e.message);}finally{button.disabled=false;}}
-  function heading(s){$('title').textContent=s.title;$('customer').textContent=`${s.customer} · Project ${s.project_no}`;$('phaseBadge').textContent=phaseLabel[s.phase]||s.phase;}
+  function heading(s){$('title').textContent=s.title;$('customer').textContent=`${s.customer} · Project ${s.project_no}`;$('phaseBadge').textContent=s.attendance_enabled&&!s.attendance_closed_at&&s.phase==='finished'?'Assessment hari 1 selesai':phaseLabel[s.phase]||s.phase;}
   function metric(value,label,positive=false){return `<div class="metric${positive?' positive':''}"><strong>${esc(value)}</strong><span>${esc(label)}</span></div>`;}
   const score=a=>a?.submitted_at&&a.score!=null?Number(a.score):null;
   const format=n=>n==null?'—':Number(n).toLocaleString('id-ID',{maximumFractionDigits:2});
@@ -36,6 +36,7 @@
   function persistDraft(){localStorage.setItem(draftKey(examPhase),JSON.stringify({answers,updated:Date.now()}));}
   function renderParticipant(data){
     state=data;heading(data.session);
+    TrainingAttendance.renderParticipant(data,{api,token,onState:renderParticipant});
     show('registration',!data.participant);show('participantHome',!!data.participant);
     if(!data.participant){show('exam',false);return;}
     $('participantName').textContent=data.participant.name;$('participantDepartment').textContent=data.participant.department;
@@ -53,7 +54,7 @@
         $('questions').innerHTML=data.questions.map((q,i)=>`<fieldset class="question"><legend><span class="topic">${esc(q.topic)}</span>${i+1}. ${esc(q.question)}</legend>${q.options.map((option,n)=>`<label class="option"><input type="radio" name="q${q.id}" value="${n}" data-question="${q.id}" ${answers[q.id]===n?'checked':''}><span>${String.fromCharCode(65+n)}. ${esc(option)}</span></label>`).join('')}</fieldset>`).join('');
         updateCount();if(dirty)scheduleSave();
       }
-      tick();return;
+      $('submitTest').textContent=data.session.attendance_enabled&&phase==='post'?'Kirim Post-test & Absen Keluar Hari 1':'Kirim jawaban';tick();return;
     }
     if(examKey){localStorage.removeItem(draftKey(examPhase));examKey='';dirty=false;}
     let title='',text='',start=false;
@@ -61,7 +62,8 @@
     if(phase==='pre'){title=pre==null?'Siap mengikuti pre-test?':'Pre-test selesai';text=pre==null?`${data.session.duration_minutes} menit · ${data.question_count} soal pilihan ganda. Timer dimulai setelah Anda menekan tombol di bawah.`:'Nilai Anda sudah tersimpan. Silakan mengikuti materi training.';start=pre==null;}
     if(phase==='post'){title=post!=null?'Post-test selesai':pre==null?'Pre-test belum diselesaikan':'Siap mengikuti post-test?';text=post!=null?'Terima kasih. Hasil assessment Anda telah masuk ke laporan trainer.':pre==null?'Hubungi trainer untuk pemeriksaan data. Post-test memerlukan hasil pre-test pada identitas peserta yang sama.':`${data.session.duration_minutes} menit · Soal yang sama dengan pre-test untuk mengukur peningkatan pemahaman.`;start=post==null&&pre!=null;}
     if(phase==='finished'){title='Training telah selesai';text='Terima kasih telah mengikuti training. Hasil yang sudah dikirim tersimpan dalam laporan pelaksanaan.';}
-    $('introTitle').textContent=title;$('introText').textContent=text;show('startTest',start);
+    if(data.session.attendance_enabled&&!data.session.attendance_closed_at&&post!=null){title='Assessment hari pertama selesai';text='Hasil pre-test dan post-test tersimpan. Ikuti absensi serta door prize awal dan akhir pada hari kedua.';start=false;}
+    $('introTitle').textContent=title;$('introText').textContent=text;if(start&&!TrainingAttendance.canStart(data)){text='Lakukan absen masuk terlebih dahulu melalui tombol absensi di atas.';start=false;}$('introText').textContent=text;show('startTest',start);
   }
   function updateCount(){const total=state?.question_count??state?.questions?.length??0;$('answerCount').textContent=`${Object.keys(answers).length} dari ${total} soal terjawab`;}
   function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>save().catch(e=>{$('saveStatus').textContent='Belum tersinkron. Mencoba kembali…';$('connection').textContent=e.message;}),600);}
@@ -96,17 +98,18 @@
     $('phaseForm').querySelector('button[type="submit"]').textContent=data.session.phase==='finished'?'Buka ulang tahap test':'Terapkan tahap & durasi';
     $('resultRows').innerHTML=people.length?people.map((p,i)=>{const a=attempt(p,'pre'),b=attempt(p,'post'),pre=score(a),post=score(b);const cell=t=>score(t)!=null?`<span class="score">${format(score(t))}</span>`:t?'Sedang mengerjakan':'Belum mengikuti';return `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.department)}</td><td>${cell(a)}</td><td>${cell(b)}</td><td class="positive">${pre!=null&&post!=null?`${post-pre>=0?'+':''}${format(post-pre)} poin`:'—'}</td></tr>`;}).join(''):'<tr><td colspan="6" class="muted">Belum ada peserta. Bagikan QR atau tautan bergabung.</td></tr>';
     $('updated').textContent=`Diperbarui ${new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})} WIB`;
-    const url=new URL('training.html',location.href);url.searchParams.set('session',session);url.searchParams.set('code',data.join_code);joinUrl=url.href;
+    const url=new URL('training.html',location.href);url.searchParams.set('session',session);url.searchParams.set('code',data.join_code);TrainingAttendance.qrParameters(url,data);joinUrl=url.href;
     $('displayCode').textContent=data.join_code;$('joinLink').href=joinUrl;$('joinLink').textContent=joinUrl;
     const qr=qrcode(0,'M');qr.addData(joinUrl);qr.make();qrSvg=qr.createSvgTag({cellSize:5,margin:4,scalable:true});$('qr').innerHTML=qrSvg;
+    TrainingAttendance.renderTrainer(data,{api,onState:renderTrainer});
   }
   async function refresh(){
     if(polling||submitting)return;polling=true;
     try{
       if(trainer){if(!trainerToken){const data=await api('public');heading(data.session);return;}renderTrainer(await api('trainer'));}
       else if(token){if(dirty)await save();renderParticipant(await api('state',{token}));}
-      else{const data=await api('public');state=data;heading(data.session);show('registration',true);}
-    }catch(e){$('connection').textContent=e.message;if(!trainer&&/Identitas peserta tidak ditemukan/.test(e.message)){const data=await api('public');state=data;heading(data.session);show('registration',true);$('connection').textContent='Lengkapi pendaftaran peserta untuk melanjutkan.';}if(trainer&&/berakhir|login|akses ditolak/i.test(e.message)){trainerToken='';sessionStorage.removeItem(trainerKey);show('trainerLogin',true);show('dashboard',false);}}
+      else{const data=await api('public');state=data;heading(data.session);TrainingAttendance.renderParticipant(data,{api,token,onState:renderParticipant});show('registration',true);}
+    }catch(e){$('connection').textContent=e.message;if(!trainer&&/Identitas peserta tidak ditemukan/.test(e.message)){const data=await api('public');state=data;heading(data.session);TrainingAttendance.renderParticipant(data,{api,token,onState:renderParticipant});show('registration',true);$('connection').textContent='Lengkapi pendaftaran peserta untuk melanjutkan.';}if(trainer&&/berakhir|login|akses ditolak/i.test(e.message)){trainerToken='';sessionStorage.removeItem(trainerKey);show('trainerLogin',true);show('dashboard',false);}}
     finally{polling=false;}
   }
   function download(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
@@ -130,12 +133,13 @@
       text(i+1,43,y,9);names.forEach((s,j)=>text(s,70,y-j*13,9));deps.forEach((s,j)=>text(s,262,y-j*13,9));const a=score(attempt(p,'pre')),b=score(attempt(p,'post'));text(a==null?'-':format(a),402,y,9);text(b==null?'-':format(b),452,y,9);text(a!=null&&b!=null?format(b-a):'-',502,y,9);y-=height;page.drawLine({start:{x:42,y:y+12},end:{x:553,y:y+12},thickness:.25,color:grey});
     }
     if(!people.length)paragraph('Belum ada peserta terdaftar.');y-=24;if(y<170)newPage();paragraph('PENGESAHAN',11);text('Trainer / SAE',60,y);text('Perwakilan customer',350,y);y-=65;text('(________________________)',60,y);text('(________________________)',350,y);
-    doc.getPages().forEach((p,i)=>{p.drawText(`SAE ENERGY | Project ${clean(data.session.project_no)}`,{x:42,y:30,size:8,font,color:grey});p.drawText(`${i+1} / ${doc.getPageCount()}`,{x:510,y:30,size:8,font,color:grey});});
+    await TrainingAttendance.appendReport(doc,data,{font,bold,logo});
+    doc.getPages().forEach((p,i)=>{p.drawText(`SAE ENERGY | Project ${clean(data.session.project_no)}`,{x:42,y:30,size:8,font,color:grey});p.drawText(`${i+1} / ${doc.getPageCount()}`,{x:p.getWidth()-85,y:30,size:8,font,color:grey});});
     download(await doc.save(),`Laporan_Training_${session}_${new Date().toISOString().slice(0,10)}.pdf`,'application/pdf');
   }
   if($('participantLink'))$('participantLink').href=`training.html?session=${encodeURIComponent(session)}`;
   show('participantView',!trainer);show('trainerView',trainer);if($('joinCode'))$('joinCode').value=params.get('code')||'';
-  $('registerForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{if(!token){token=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem(key,token);}renderParticipant(await api('register',{token,name:$('name').value,department:$('department').value,join_code:$('joinCode').value.trim().toUpperCase()}));});});
+  $('registerForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{if(!token){token=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem(key,token);}let data=await api('register',{token,name:$('name').value,department:$('department').value,join_code:$('joinCode').value.trim().toUpperCase()});data=await TrainingAttendance.afterRegister(data,{api,token});renderParticipant(data);});});
   $('loginForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{const result=await api('login',{username:$('username').value.trim(),password:$('password').value});trainerToken=result.token;sessionStorage.setItem(trainerKey,trainerToken);$('password').value='';await refresh();});});
   $('startTest')?.addEventListener('click',e=>run(e.currentTarget,async()=>{renderParticipant(await api('start',{token}));window.scrollTo({top:0,behavior:'smooth'});}));
   $('examForm')?.addEventListener('change',e=>{if(!e.target.dataset.question)return;answers[e.target.dataset.question]=Number(e.target.value);dirty=true;persistDraft();updateCount();$('saveStatus').textContent='Menyimpan jawaban…';scheduleSave();});
@@ -146,6 +150,8 @@
   $('refresh')?.addEventListener('click',()=>refresh());
   $('downloadPdf')?.addEventListener('click',e=>run(e.currentTarget,report));
   $('copyLink')?.addEventListener('click',e=>run(e.currentTarget,async()=>{await navigator.clipboard.writeText(joinUrl);notice('Tautan peserta disalin.');}));
+  $('attendanceQrDay')?.addEventListener('change',()=>renderTrainer(state));
+  $('attendanceQrAction')?.addEventListener('change',()=>renderTrainer(state));
   $('downloadQr')?.addEventListener('click',()=>download(qrSvg,`QR_Training_${session}.svg`,'image/svg+xml'));
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});

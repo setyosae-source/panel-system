@@ -13,7 +13,7 @@ const base=process.env.TRAINING_BASE_URL||'https://sae-energy.site',fixture=proc
  assert(await p.locator('header img').evaluate(im=>im.complete&&im.naturalWidth>0));
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.equal(await p.locator('#trainerView, #loginForm, #trainerLink, #dashboard').count(),0);
- assert.equal(await p.locator('script[src*="qrcode"], script[src*="pdf-lib"]').count(),0);
+ assert.equal(await p.locator('script[src*="qrcode"]').count(),0);
  const legacy=await ctx.newPage();await legacy.goto(base+'/training.html?trainer=1&session=skpi-i7267');
  await legacy.waitForURL('**/training-trainer.html?session=skpi-i7267');
  await legacy.locator('#loginForm').waitFor();assert.equal(await legacy.locator('#registration').count(),0);await legacy.close();

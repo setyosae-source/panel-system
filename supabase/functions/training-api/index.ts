@@ -33,16 +33,16 @@ Deno.serve(async (req: Request) => {
       if(!login?.ok || !trainerRoles.includes(login.user?.role)) return reply({error:'Akun tidak memiliki akses trainer. Gunakan akun admin, owner, atau direktur SAE.'},403);
       return reply({token:login.token,user:{name:login.user.full_name,role:login.user.role}});
     }
-    if(['trainer','configure','logout'].includes(action)) {
+    if(['trainer','configure','logout','attendance_config','attendance_window','close_training','door_prepare','door_release','door_close','door_board'].includes(action)) {
       const token = req.headers.get('x-panel-session') || '';
       if(!token) return reply({error:'Silakan login trainer'},401);
       const user = await rpc('panel_session_user',{},token);
       if(!user?.id || !trainerRoles.includes(user.role)) return reply({error:'Sesi trainer berakhir atau akses ditolak'},401);
       if(action === 'logout') { await rpc('panel_secure_logout',{},token); return reply({ok:true}); }
-    } else if(!['public','register','state','start','save','submit'].includes(action)) return reply({error:'Aksi tidak valid'},400);
+    } else if(!['public','register','state','start','save','submit','check_in','check_out','door_start','door_submit','door_state'].includes(action)) return reply({error:'Aksi tidak valid'},400);
     // Explicit payload whitelist. The service-only RPC cannot be called directly by clients.
-    const payload = Object.fromEntries(['token','name','department','join_code','phase','duration_minutes','answers'].filter(k=>Object.hasOwn(input,k)).map(k=>[k,input[k]]));
-    return reply(await rpc('training_service',{p_action:action,p_session:session,p_payload:payload},'',true));
+    const payload = Object.fromEntries(['token','name','department','join_code','phase','duration_minutes','answers','enabled','day1_date','day2_date','require_post','day_no','mode','confirm_incomplete','slot','round_id','answer','bank_question_id','question','options','correct_index','is_final'].filter(k=>Object.hasOwn(input,k)).map(k=>[k,input[k]]));
+    return reply(await rpc('training_portal',{p_action:action,p_session:session,p_payload:payload},'',true));
   } catch(e) {
     return reply({error:e instanceof SyntaxError ? 'Format permintaan tidak valid' : String(e.message || 'Permintaan gagal')},400);
   }
