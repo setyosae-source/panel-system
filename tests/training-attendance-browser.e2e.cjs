@@ -18,7 +18,7 @@ const {PDFDocument}=require('../vendor/pdf-lib-1.17.1.min.js');
  await p.goto(base+'/training.html?session=mock-attendance');await p.locator('#doorprizeParticipant').waitFor();assert(await p.locator('#doorprizeParticipant button').isDisabled());
  assert.equal(await p.locator('[data-att-out="2"]').count(),0);
  session.days[1].checkin_open=false;session.days[1].checkout_open=true;
- await p.locator('[data-att-out="2"]').waitFor();await p.locator('[data-att-out="2"]').click();await p.locator('#attendanceParticipant .badge').filter({hasText:'Lengkap'}).waitFor();assert(checkout);assert.equal(attempts.length,0);assert.equal(await p.locator('[data-att-out="2"]').count(),0);
+ await p.locator('[data-att-out="2"]').waitFor();await p.locator('[data-att-out="2"]').click();await p.locator('#attendanceParticipant .badge').filter({hasText:/^Lengkap$/}).waitFor();assert(checkout);assert.equal(attempts.length,0);await p.locator('[data-att-out="2"]').waitFor({state:'detached'});
  // Restore only the isolated fixture so the existing final-game checkout is tested too.
  checkout=null;session.days[1].checkout_open=false;session.days[1].checkin_open=true;await p.reload();await p.locator('#doorprizeParticipant').waitFor();console.log('PASS direct day2 checkout appears after trainer opens it, needs no game and hides after submission');
  released=iso();await p.locator('#doorStart').waitFor();assert.equal(await p.locator('#doorAnswer').count(),0);await p.locator('#doorStart').click();await p.locator('#doorAnswer').waitFor();assert.match(await p.locator('#doorprizeParticipant').textContent(),/Dimulai oleh peserta/);
