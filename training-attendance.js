@@ -9,6 +9,7 @@ window.TrainingAttendance=(()=>{
  const rec=(p,n)=>(p?.attendance?.records||[]).find(r=>r.day_no===n);
  const day=(s,n)=>(s.days||[]).find(d=>d.day_no===n)||{day_no:n};
  const stateMessage=t=>{if($('notice'))$('notice').textContent=t;};
+ const canCheckIn=(s,d)=>!s.attendance_closed_at&&!d.closed_at&&(d.checkin_open||(d.day_no===1&&s.phase==='post'&&d.checkout_open));
  function canStart(data){if(!data.session.attendance_enabled)return true;const r=rec(data,1);return !!r&&!r.checked_out_at;}
  async function action(button,fn){button.disabled=true;stateMessage('');try{const result=await fn();if(result)context.onState(result);}catch(e){stateMessage(e.message);}finally{button.disabled=false;}}
  function recordsHTML(p,s){return [1,2].map(n=>{const r=rec(p,n);return `<tr><td>Hari ${n}<small>${esc(date(day(s,n).scheduled_date))}</small></td><td>${esc(stamp(r?.checked_in_at))}</td><td>${esc(stamp(r?.checked_out_at))}</td></tr>`;}).join('');}
@@ -17,14 +18,14 @@ window.TrainingAttendance=(()=>{
   const s=data.session,active=(data.attempts||[]).some(a=>a.phase===s.phase&&!a.submitted_at);
   root.hidden=!s.attendance_enabled||active;
   const signup=$('registerForm')?.querySelector('button');
-  const openDay=(s.days||[]).find(d=>d.checkin_open&&!d.closed_at);
+  const openDay=(s.days||[]).find(d=>canCheckIn(s,d));
   if(signup)signup.textContent=s.attendance_enabled&&openDay&&query.get('attendance')!=='out'?`Daftar & Absen Masuk Hari ${openDay.day_no}`:'Daftar & lanjutkan';
   if(root.hidden)return;
   if(!data.participant){root.hidden=true;root.innerHTML='';return;}
   const summary=data.attendance||{},done=s.attendance_closed_at;
   let controls='';
   for(const n of[1,2]){const d=day(s,n),r=rec(data,n);
-   if(!done&&d.checkin_open&&!d.closed_at&&!r)controls+=`<button data-att-in="${n}">Absen Masuk Hari ${n}${n===1&&s.phase==='pre'&&!(data.attempts||[]).some(a=>a.phase==='pre'&&a.submitted_at)?' & Mulai Pre-test':''}</button>`;
+   if(canCheckIn(s,d)&&!r)controls+=`<button data-att-in="${n}">Absen Masuk Hari ${n}${n===1&&s.phase==='pre'&&!(data.attempts||[]).some(a=>a.phase==='pre'&&a.submitted_at)?' & Mulai Pre-test':''}</button>`;
    if(!done&&d.checkout_open&&!d.closed_at&&r&&!r.checked_out_at)controls+=`<button data-att-out="${n}">${n===2?'Absen Keluar Hari 2 & Selesaikan Kehadiran':'Absen Keluar Hari 1'}</button>`;
   }
   root.innerHTML=`<p class="eyebrow">ABSENSI & KEPESERTAAN</p><div class="toolbar"><h2>Kehadiran training dua hari</h2><span class="badge">${esc(summary.status||'Belum lengkap')}</span></div><div class="table-scroll"><table><thead><tr><th>Hari / Jadwal</th><th>Absen masuk</th><th>Absen keluar</th></tr></thead><tbody>${recordsHTML(data,s)}</tbody></table></div><div class="attendance-actions">${controls}<button class="secondary" id="personalParticipation">Unduh laporan kepesertaan</button></div><p class="muted">${done?'Kegiatan ditutup trainer pada '+esc(stamp(done))+'.':controls?'Pilih tombol absensi.':day(s,2).closed_at?'Absensi hari kedua sudah ditutup trainer.':rec(data,2)&&!rec(data,2).checked_out_at?'Menunggu trainer membuka absen keluar hari kedua.':'Menunggu trainer membuka absensi berikutnya.'}${summary.date_mismatch?' Tanggal absensi berbeda dari jadwal dan perlu diverifikasi trainer.':''}</p>`;
@@ -56,7 +57,7 @@ window.TrainingAttendance=(()=>{
  async function afterRegister(data,ctx){
   if(!data.session.attendance_enabled||query.get('attendance')==='out')return data;
   const requested=Number(query.get('day'));
-  const d=(data.session.days||[]).find(d=>d.checkin_open&&!d.closed_at&&(!requested||d.day_no===requested));
+  const d=(data.session.days||[]).find(d=>canCheckIn(data.session,d)&&(!requested||d.day_no===requested));
   return d?ctx.api('check_in',{token:ctx.token,day_no:d.day_no}):data;
  }
  function qrParameters(url,data){if(data.session.attendance_enabled&&$('attendanceQrDay')){url.searchParams.set('day',$('attendanceQrDay').value);url.searchParams.set('attendance',$('attendanceQrAction').value);}return url;}
