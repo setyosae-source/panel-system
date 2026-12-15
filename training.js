@@ -31,6 +31,21 @@
   const format=n=>n==null?'—':Number(n).toLocaleString('id-ID',{maximumFractionDigits:2});
   const attempt=(p,phase)=>(p.attempts||[]).find(a=>a.phase===phase);
   const avg=items=>items.length?items.reduce((a,b)=>a+b,0)/items.length:null;
+  // Use persisted server timestamps, never the browser countdown or test deadline.
+  function completionSeconds(a){
+    if(!a?.started_at||!a?.submitted_at)return null;
+    const start=Date.parse(a.started_at),end=Date.parse(a.submitted_at);
+    return Number.isFinite(start)&&Number.isFinite(end)&&end>=start?Math.round((end-start)/1000):null;
+  }
+  function durationText(seconds){
+    if(seconds==null)return '—';
+    return `${Math.floor(seconds/60).toString().padStart(2,'0')}:${(seconds%60).toString().padStart(2,'0')}`;
+  }
+  function durationComparison(pre,post){
+    if(pre==null||post==null)return '—';
+    const difference=post-pre;
+    return difference===0?'Sama':`${durationText(Math.abs(difference))} ${difference<0?'lebih cepat':'lebih lama'}`;
+  }
   function draftKey(phase){return `${key}_${token}_${phase}`;}
   function readDraft(phase){try{return JSON.parse(localStorage.getItem(draftKey(phase))||'null');}catch{return null;}}
   function persistDraft(){localStorage.setItem(draftKey(examPhase),JSON.stringify({answers,updated:Date.now()}));}
@@ -42,6 +57,8 @@
     $('participantName').textContent=data.participant.name;$('participantDepartment').textContent=data.participant.department;
     const pre=score(attempt(data,'pre')),post=score(attempt(data,'post'));
     $('ownResults').innerHTML=metric(format(pre),'Nilai pre-test')+metric(format(post),'Nilai post-test')+metric(pre!=null&&post!=null?`${post-pre>=0?'+':''}${format(post-pre)}`:'—','Peningkatan (poin)',true);
+    const preDuration=completionSeconds(attempt(data,'pre')),postDuration=completionSeconds(attempt(data,'post'));
+    $('ownResults').innerHTML+=metric(durationText(preDuration),'Durasi pre-test (menit:detik)')+metric(durationText(postDuration),'Durasi post-test (menit:detik)')+metric(durationComparison(preDuration,postDuration),'Perbandingan durasi');
     const phase=data.session.phase,a=attempt(data,phase),active=a&&!a.submitted_at;
     show('exam',!!active);show('participantHome',!active);
     if(active){
