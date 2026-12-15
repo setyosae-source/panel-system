@@ -91,6 +91,7 @@
   let joinUrl='',qrSvg='';
   function renderTrainer(data){
     state=data;heading(data.session);show('trainerLogin',false);show('dashboard',true);
+    window.TrainingLiveMonitor?.render(data,{refresh});
     const people=data.participants, pres=people.map(p=>score(attempt(p,'pre'))).filter(n=>n!=null),posts=people.map(p=>score(attempt(p,'post'))).filter(n=>n!=null),paired=people.filter(p=>score(attempt(p,'pre'))!=null&&score(attempt(p,'post'))!=null);
     $('metrics').innerHTML=metric(people.length,'Peserta terdaftar')+metric(format(avg(pres)),`Rata-rata pre-test · ${pres.length} selesai`)+metric(format(avg(posts)),`Rata-rata post-test · ${posts.length} selesai`)+metric(format(avg(paired.map(p=>score(attempt(p,'post'))-score(attempt(p,'pre'))))),'Rata-rata peningkatan (poin)',true);
     if(!dashboardReady||document.activeElement!==$('phase')&&document.activeElement!==$('duration')&&!$('phaseForm').dataset.edited){$('phase').value=data.session.phase;$('duration').value=data.session.duration_minutes;}

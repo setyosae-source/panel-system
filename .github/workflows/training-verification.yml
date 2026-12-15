@@ -5,6 +5,10 @@ on:
       - 'training.html'
       - 'training-trainer.html'
       - 'training.js'
+      - 'training-live-monitor.js'
+      - 'training-live-monitor.css'
+      - 'tests/training-live-monitor-browser.e2e.cjs'
+      - 'tests/training-live-monitor.test.cjs'
       - 'training-attendance.js'
       - 'training-doorprize.js'
       - 'training-games.js'
@@ -49,6 +53,7 @@ jobs:
           node tests/training-attendance-browser.e2e.cjs
           node tests/training-games-browser.e2e.cjs
           node tests/training-arena-browser.e2e.cjs
+          node tests/training-live-monitor-browser.e2e.cjs
       - name: Preserve browser evidence
         if: always()
         uses: actions/upload-artifact@v4
