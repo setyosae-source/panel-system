@@ -1,0 +1,490 @@
+[
+  {
+    "game_key": "shopping",
+    "title": "Belanja Engineer",
+    "slot": "opening",
+    "question": "Selesaikan seluruh misi Belanja Engineer.",
+    "config": {
+      "kind": "shopping",
+      "version": 1,
+      "stages": [
+        {
+          "q": "Pilih varian input yang tersedia dalam katalog UPS industri.",
+          "cards": [
+            [
+              "1ph",
+              "1 fase",
+              "1~"
+            ],
+            [
+              "3ph",
+              "3 fase",
+              "3~"
+            ],
+            [
+              "dc",
+              "DC langsung sebagai input AC",
+              "⎓"
+            ]
+          ],
+          "brief": ""
+        },
+        {
+          "q": "Pilih varian output UPS industri yang tersedia untuk kebutuhan customer.",
+          "cards": [
+            [
+              "1ph",
+              "Output 1 fase",
+              "1~"
+            ],
+            [
+              "3ph",
+              "Output 3 fase",
+              "3~"
+            ],
+            [
+              "any",
+              "Satu unit pasti cocok untuk semua fase",
+              "?"
+            ]
+          ],
+          "brief": ""
+        },
+        {
+          "q": "Jenis baterai apa yang dapat menjadi pilihan UPS industri yang kompatibel?",
+          "cards": [
+            [
+              "vrla",
+              "VRLA",
+              "🔋"
+            ],
+            [
+              "nicd",
+              "NiCd",
+              "🔋"
+            ],
+            [
+              "lithium",
+              "Lithium-ion",
+              "🔋"
+            ],
+            [
+              "mix",
+              "Campur semua jenis dalam satu string",
+              "⛔"
+            ]
+          ],
+          "brief": ""
+        },
+        {
+          "q": "UPS input rectifier 3 fase, output 1 fase 230 VAC. Pilih suplai terminal bypass.",
+          "cards": [
+            [
+              "1ph",
+              "1 fase 230 VAC",
+              "1~"
+            ],
+            [
+              "3ph",
+              "3 fase 400 VAC langsung ke bypass 1 fase",
+              "3~"
+            ],
+            [
+              "dc",
+              "220 VDC",
+              "⎓"
+            ]
+          ],
+          "brief": "Bypass langsung · tanpa trafo penyesuai"
+        },
+        {
+          "q": "Target tepat 220 V nominal: VRLA 2 V/sel, 6 sel/blok. Pilih hasil perhitungan yang benar.",
+          "cards": [
+            [
+              "exact",
+              "110 sel; 18⅓ blok → perlu klarifikasi desain",
+              "📐"
+            ],
+            [
+              "18",
+              "18 blok pasti tepat 220 V",
+              "18"
+            ],
+            [
+              "19",
+              "19 blok pasti tepat 220 V",
+              "19"
+            ]
+          ],
+          "brief": ""
+        }
+      ]
+    },
+    "solution": {
+      "stages": [
+        [
+          "1ph",
+          "3ph"
+        ],
+        [
+          "1ph",
+          "3ph"
+        ],
+        [
+          "vrla",
+          "nicd",
+          "lithium"
+        ],
+        [
+          "1ph"
+        ],
+        [
+          "exact"
+        ]
+      ]
+    }
+  },
+  {
+    "game_key": "setup",
+    "title": "Setting Unit",
+    "slot": "opening",
+    "question": "Selesaikan seluruh misi Setting Unit.",
+    "config": {
+      "kind": "setup",
+      "version": 1,
+      "stages": [
+        {
+          "label": "Floating bank VRLA",
+          "q": "Atur floating bank berdasarkan 108 sel yang benar-benar digunakan.",
+          "brief": "18 blok × 6 sel • Floating 2,30 V/sel",
+          "unit": "VDC",
+          "min": 220,
+          "max": 270,
+          "step": 0.1,
+          "initial": 230
+        },
+        {
+          "label": "Battery charge current limit",
+          "q": "Atur batas arus pengisian untuk tiga string yang tersedia.",
+          "brief": "3 string × 250 Ah • Batas charge 10%",
+          "unit": "A",
+          "min": 0,
+          "max": 150,
+          "step": 1,
+          "initial": 25
+        },
+        {
+          "label": "Rectifier current limit",
+          "q": "Atur batas arus total rectifier sesuai setting sheet.",
+          "brief": "Rating 250 A • Batas total disetujui = rating",
+          "unit": "A",
+          "min": 50,
+          "max": 350,
+          "step": 1,
+          "initial": 150
+        },
+        {
+          "label": "Inverter output voltage",
+          "q": "Pilih parameter inverter output voltage, lalu atur tegangannya.",
+          "brief": "Beban: 1 fase • 230 VAC",
+          "unit": "VAC",
+          "min": 200,
+          "max": 250,
+          "step": 1,
+          "initial": 220
+        }
+      ]
+    },
+    "solution": {
+      "stages": [
+        {
+          "target": 248.4,
+          "tolerance": 0.01
+        },
+        {
+          "target": 75,
+          "tolerance": 0.01
+        },
+        {
+          "target": 250,
+          "tolerance": 0.01
+        },
+        {
+          "target": 230,
+          "tolerance": 0.01
+        }
+      ]
+    }
+  },
+  {
+    "game_key": "monitor",
+    "title": "Monitoring & Alarm",
+    "slot": "opening",
+    "question": "Selesaikan seluruh misi Monitoring & Alarm.",
+    "config": {
+      "kind": "monitor",
+      "version": 1,
+      "stages": [
+        {
+          "alarm": "MAINS NOT OK",
+          "context": "Operator melaporkan sumber AC masih tersedia.",
+          "checks": [
+            "Periksa tegangan/frekuensi input, status breaker dan alarm terkait",
+            "Reset alarm agar sumber dianggap normal",
+            "Langsung simpulkan PLN padam"
+          ],
+          "actions": [
+            "Telusuri penyebab penyimpangan input sesuai SOP; pantau suplai beban dan koordinasikan pemulihan",
+            "Lebarkan batas proteksi agar alarm hilang"
+          ],
+          "inspection": "Sumber tersedia; parameter input di luar rentang yang disetujui."
+        },
+        {
+          "alarm": "BATTERY BREAKER OPEN",
+          "context": "Rectifier berjalan dan beban masih menyala.",
+          "checks": [
+            "Periksa status jalur baterai dan kesiapan backup",
+            "Pastikan layar menyala saja"
+          ],
+          "actions": [
+            "Nyatakan backup tersedia karena beban masih menyala",
+            "Laporkan jalur baterai belum siap; periksa penyebab dan prosedur pemulihan sebelum switching"
+          ],
+          "inspection": "Beban tersuplai rectifier. Breaker baterai terbuka; backup belum siap."
+        },
+        {
+          "alarm": "RECTIFIER FANS FAILURE",
+          "context": "Log menunjukkan suhu kabinet meningkat.",
+          "checks": [
+            "Periksa kondisi fan, suplai fan dan hambatan ventilasi",
+            "Hapus log suhu"
+          ],
+          "actions": [
+            "Koordinasikan penanganan pendinginan/fan sesuai SOP, serta evaluasi beban dan kondisi operasi",
+            "Tunggu sampai unit trip tanpa menindaklanjuti"
+          ],
+          "inspection": "Satu fan tidak bekerja. Kisi kotor; tren suhu meningkat."
+        },
+        {
+          "alarm": "RECTIFIER OUTPUT HIGH VOLTAGE",
+          "context": "Nilai pada HMI melampaui target operasi yang disetujui.",
+          "checks": [
+            "Periksa mode/setting aktif dan verifikasi tegangan dengan metode ukur yang disetujui",
+            "Langsung turunkan floating tanpa verifikasi"
+          ],
+          "actions": [
+            "Ubah angka indikasi HMI saja sampai terlihat normal",
+            "Telusuri setting, mode dan penyebab output; koordinasikan koreksi sesuai prosedur"
+          ],
+          "inspection": "Alat acuan mengonfirmasi tegangan aktual di luar target mode operasi."
+        },
+        {
+          "alarm": "PT100 PROBE DISCONNECTED",
+          "context": "Pembacaan suhu tidak tersedia atau tidak dapat dipercaya.",
+          "checks": [
+            "Periksa kondisi sensor dan koneksinya melalui prosedur teknisi",
+            "Anggap suhu selalu 25°C"
+          ],
+          "actions": [
+            "Pulihkan fungsi sensor sesuai prosedur dan verifikasi pembacaan serta fungsi terkait",
+            "Naikkan floating untuk mengganti sensor yang putus"
+          ],
+          "inspection": "Koneksi PT100 bermasalah. Pembacaan suhu dan fungsi terkait perlu diverifikasi."
+        },
+        {
+          "alarm": "POSITIVE EARTH FAILURE",
+          "context": "Alarm gangguan isolasi sisi positif sistem DC muncul.",
+          "checks": [
+            "Periksa indikasi earth fault dan telusuri feeder sesuai prosedur tanpa mengganggu beban kritis",
+            "Hubungkan positif DC langsung ke earth agar alarm hilang",
+            "Lakukan megger pada rangkaian elektronik yang masih berenergi"
+          ],
+          "actions": [
+            "Koordinasikan pelokalan dan perbaikan gangguan isolasi sesuai SOP; verifikasi pemulihan setelah penanganan",
+            "Putus semua feeder tanpa koordinasi"
+          ],
+          "inspection": "Gangguan isolasi terindikasi pada satu jalur. Pelokalan feeder perlu koordinasi."
+        },
+        {
+          "alarm": "INVERTER FAULT",
+          "context": "Dalam skenario ini, beban sudah tersuplai bypass yang tersedia dan memenuhi syarat.",
+          "checks": [
+            "Verifikasi sumber yang memasok beban, status inverter dan kronologi event/alarm",
+            "Anggap inverter sehat karena beban masih menyala"
+          ],
+          "actions": [
+            "Paksa transfer kembali ke inverter yang masih fault",
+            "Pertahankan kondisi suplai yang aman, laporkan dan telusuri penyebab sebelum pemulihan sesuai SOP"
+          ],
+          "inspection": "Beban tersuplai bypass yang memenuhi syarat. Inverter masih fault."
+        }
+      ]
+    },
+    "solution": {
+      "stages": [
+        {
+          "check": 0,
+          "action": 0
+        },
+        {
+          "check": 0,
+          "action": 1
+        },
+        {
+          "check": 0,
+          "action": 0
+        },
+        {
+          "check": 0,
+          "action": 1
+        },
+        {
+          "check": 0,
+          "action": 0
+        },
+        {
+          "check": 0,
+          "action": 0
+        },
+        {
+          "check": 0,
+          "action": 1
+        }
+      ]
+    }
+  },
+  {
+    "game_key": "care",
+    "title": "Perawatan Unit",
+    "slot": "opening",
+    "question": "Selesaikan seluruh misi Perawatan Unit.",
+    "config": {
+      "kind": "care",
+      "version": 1,
+      "stages": [
+        {
+          "kind": "dust",
+          "title": "Bersihkan debu pada fan",
+          "caption": "Fan maket tertutup debu. Sapu seluruh debunya.",
+          "count": 14,
+          "tools": [
+            [
+              "brush",
+              "🖌",
+              "Kuas lembut kering"
+            ],
+            [
+              "spray",
+              "💦",
+              "Semprotan air"
+            ],
+            [
+              "wire",
+              "▥",
+              "Sikat kawat"
+            ]
+          ]
+        },
+        {
+          "kind": "lamp",
+          "title": "Ganti lampu yang mati",
+          "caption": "Kartu kebutuhan latihan: lampu 230 VAC · 5 W · E14.",
+          "parts": [
+            [
+              "p0",
+              "12 VDC · 5 W · E14"
+            ],
+            [
+              "p1",
+              "230 VAC · 5 W · E14"
+            ],
+            [
+              "p2",
+              "230 VAC · 5 W · E27"
+            ]
+          ]
+        },
+        {
+          "kind": "dustBattery",
+          "title": "Bersihkan casing baterai",
+          "caption": "Baterai contoh dengan terminal terlindungi. Bersihkan debu pada casing.",
+          "count": 10,
+          "tools": [
+            [
+              "solvent",
+              "🧴",
+              "Solvent"
+            ],
+            [
+              "cloth",
+              "🧽",
+              "Kain lembut kering"
+            ],
+            [
+              "wire",
+              "▥",
+              "Sikat kawat"
+            ]
+          ]
+        },
+        {
+          "kind": "fan",
+          "title": "Ganti fan yang rusak",
+          "caption": "Kartu kebutuhan latihan: fan 24 VDC · 80 mm, karakteristik lain dianggap sesuai kartu.",
+          "parts": [
+            [
+              "p0",
+              "230 VAC · 80 mm"
+            ],
+            [
+              "p1",
+              "24 VDC · 120 mm"
+            ],
+            [
+              "p2",
+              "24 VDC · 80 mm"
+            ]
+          ]
+        },
+        {
+          "kind": "fuse",
+          "title": "Ganti fuse sesuai spesifikasi",
+          "caption": "Kartu latihan: 6 A · 250 VDC · 10×38; kurva dan kemampuan pemutusan harus sesuai drawing.",
+          "parts": [
+            [
+              "p0",
+              "6 A · AC saja · 10×38"
+            ],
+            [
+              "p1",
+              "6 A · 250 VDC · 10×38 · sesuai drawing"
+            ],
+            [
+              "p2",
+              "10 A · 250 VDC · 10×38"
+            ]
+          ]
+        }
+      ]
+    },
+    "solution": {
+      "stages": [
+        {
+          "tool": "brush"
+        },
+        {
+          "part": "p1"
+        },
+        {
+          "tool": "cloth"
+        },
+        {
+          "part": "p2"
+        },
+        {
+          "part": "p1"
+        }
+      ]
+    }
+  }
+]

@@ -3,9 +3,10 @@ window.TrainingGames=(()=>{
  'use strict';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const memories=new Map();
- const titles={safety:'SAFETY & APD',generator:'NYALAKAN 5 RUMAH',circuit:'MISI UPS · 4 TARGET',components:'KOMPONEN & FUNGSI',power_path:'PLN PADAM!',alarm:'DETEKTIF ALARM',load_priority:'JAGA BEBAN MENYALA'};
+ const titles={shopping:'BELANJA ENGINEER',setup:'SETTING UNIT',monitor:'MONITORING & ALARM',care:'PERAWATAN UNIT',safety:'SAFETY & APD',generator:'NYALAKAN 5 RUMAH',circuit:'MISI UPS · 4 TARGET',components:'KOMPONEN & FUNGSI',power_path:'PLN PADAM!',alarm:'DETEKTIF ALARM',load_priority:'JAGA BEBAN MENYALA'};
  const art=kind=>TrainingGameArt.icon(kind);
  function render(root,q,send){
+  if(['shopping','setup','monitor','care'].includes(q.game.config.kind)){TrainingEngineer.render(root,q,send);return;}
   if(q.game.config.kind==='safety'){TrainingSafetyGame.render(root,q,send);return;}
   const g=q.game,c=g.config;let m=memories.get(q.round_id);if(!m){let draft;try{draft=JSON.parse(sessionStorage.getItem('sae_game_'+q.round_id)||'null');}catch{}m={value:draft?.value??g.progress?.value??(c.kind==='components'||c.kind==='alarm'?{}:[]),angle:0,pending:0,draining:false,progress:g.progress||{},penalty:g.penalty_ms||0};memories.set(q.round_id,m);}
   if(c.kind==='circuit'&&c.version===2){const stage=g.progress?.stage||0;if(m.stage!==stage){m.value=g.progress?.value||[];m.stage=stage;}}
@@ -64,4 +65,5 @@ window.TrainingGames=(()=>{
  function upsNormal(){return `<section class="ups-normal" aria-label="Simulasi UPS beroperasi normal"><p class="ups-normal-title"><span class="ups-status-dot"></span> UPS ONLINE · NORMAL</p><div class="ups-normal-path"><span>AC</span><i>→</i><span>RECTIFIER</span><i>→</i><span>INVERTER</span><i>→</i><span>BEBAN</span></div><div class="ups-ready"><span>✓ BATERAI SIAP</span><span>✓ BYPASS SIAGA</span></div><div class="ups-normal-cabinet"><b>UPS</b><span class="ups-screen">AC OK<br>DC OK<br>OUTPUT OK</span><div class="ups-vents"></div></div><p>Empat target terhubung. Beban disuplai melalui rectifier dan inverter; bypass tetap siaga.</p><small>Ilustrasi fungsi, bukan prosedur switching.</small></section>`;}
  return {render,titles,upsNormal};
 })();
+
 
