@@ -1,0 +1,42 @@
+begin;
+do $$
+declare sid text:='qa-safety-'||gen_random_uuid();pid uuid;pid2 uuid;rid uuid;token text:=repeat('s',64);r jsonb;sol jsonb;cfg jsonb;penalty int;i int;failed boolean;v_elapsed numeric;score_row jsonb;last_id text:=gen_random_uuid()::text;
+begin
+ insert into public.training_sessions(id,title,customer,project_no,phase,attendance_enabled,join_code) values(sid,'QA Safety','QA','QA','closed',true,'QAONLY');
+ insert into public.training_days(session_id,day_no,scheduled_date) values(sid,1,(clock_timestamp() at time zone 'Asia/Jakarta')::date-1),(sid,2,(clock_timestamp() at time zone 'Asia/Jakarta')::date);
+ insert into public.training_participants(session_id,name,department,token_hash) values(sid,'QA Safety','Engineering',encode(extensions.digest(token,'sha256'),'hex')) returning id into pid;
+ insert into public.training_participants(session_id,name,department,token_hash) values(sid,'QA Incomplete','Utility',encode(extensions.digest(repeat('i',64),'sha256'),'hex')) returning id into pid2;
+ insert into public.training_attendance(participant_id,session_id,day_no,checked_in_at) values(pid,sid,1,((clock_timestamp() at time zone 'Asia/Jakarta')::date-1+time '09:00') at time zone 'Asia/Jakarta');
+ insert into public.training_attempts(participant_id,phase,started_at,deadline,submitted_at,answers,score) values(pid,'pre',now()-interval '1 day',now()-interval '23 hours',now()-interval '23 hours 55 minutes','{}',80),(pid,'post',now()-interval '20 hours',now()-interval '19 hours',now()-interval '19 hours 57 minutes','{}',100);
+ perform public.training_final_portal('check_in',sid,jsonb_build_object('token',token,'day_no',2));
+ perform public.training_final_portal('door_prepare',sid,'{"slot":"opening","game_key":"safety"}');
+ select id,game_solution,game_config into rid,sol,cfg from public.training_doorprize_rounds where session_id=sid;
+ perform public.training_final_portal('door_release',sid,jsonb_build_object('round_id',rid));
+ r:=public.training_final_portal('door_start',sid,jsonb_build_object('round_id',rid,'token',token));
+ if r->'doorprize_question'->'game' ? 'solution' then raise exception 'Solution exposed'; end if;
+ failed:=false;begin perform public.training_final_portal('door_move',sid,jsonb_build_object('token',token,'round_id',rid,'move',jsonb_build_object('kind','solve','stage',4,'move_id',gen_random_uuid(),'value','evacuate')));exception when others then failed:=true;end;
+ if not failed then raise exception 'Skipped safety stages'; end if;
+ r:=public.training_final_portal('door_move',sid,jsonb_build_object('token',token,'round_id',rid,'move',jsonb_build_object('kind','solve','stage',0,'move_id',last_id,'value','[]'::jsonb)));
+ select penalty_ms into penalty from public.training_doorprize_responses where round_id=rid and participant_id=pid;
+ if penalty<>2000 then raise exception 'Wrong answer penalty missing'; end if;
+ perform public.training_final_portal('door_move',sid,jsonb_build_object('token',token,'round_id',rid,'move',jsonb_build_object('kind','solve','stage',0,'move_id',last_id,'value','[]'::jsonb)));
+ if (select penalty_ms from public.training_doorprize_responses where round_id=rid and participant_id=pid)<>penalty then raise exception 'Retry penalty doubled'; end if;
+ for i in 0..4 loop
+  r:=public.training_final_portal('door_move',sid,jsonb_build_object('token',token,'round_id',rid,'move',jsonb_build_object('kind','solve','stage',i,'move_id',gen_random_uuid(),'value',sol->'stages'->i)));
+  if i<4 and exists(select 1 from public.training_doorprize_responses where round_id=rid and submitted_at is not null) then raise exception 'Game completed early'; end if;
+ end loop;
+ select elapsed_ms into v_elapsed from public.training_doorprize_responses where round_id=rid and participant_id=pid and correct and submitted_at is not null;
+ if v_elapsed is null or v_elapsed<2000 then raise exception 'Server time/penalty not recorded'; end if;
+ select x into score_row from jsonb_array_elements(public.training_final_ranking(sid)) x where x->>'id'=pid::text;
+ if (score_row->>'total_score')::numeric<>280 or (score_row->>'game_count')::int<>1 or (score_row->>'game_score')::int<>100 or (score_row->>'total_ms')::numeric<>480000+v_elapsed then raise exception 'Safety missing from full training ranking: %',score_row; end if;
+ perform public.training_final_portal('door_close',sid,jsonb_build_object('round_id',rid));
+ perform public.training_final_portal('scoreboard_open',sid,'{}');
+ perform public.training_final_portal('scoreboard_claim',sid,jsonb_build_object('token',token));
+ update public.training_sessions set scoreboard_deadline=clock_timestamp()-interval '1 second' where id=sid;
+ r:=public.training_final_portal('state',sid,jsonb_build_object('token',token));
+ if not (r->'scoreboard'->>'final')::boolean or jsonb_array_length(r->'scoreboard'->'rows')<>2 then raise exception 'Final training board missing'; end if;
+ if not exists(select 1 from jsonb_array_elements(r->'scoreboard'->'rows') x where x->>'id'=pid2::text and x->>'pre_score' is null) then raise exception 'Incomplete participant excluded or assigned fake zero'; end if;
+ raise notice 'PASS: Safety server stages, skip prevention, retry idempotency, penalties, server duration, aggregate score/time, final frozen scoreboard, incomplete participants';
+end $$;
+rollback;
+select 'PASS: Safety and full scoreboard QA rolled back' result;
