@@ -161,7 +161,7 @@ begin
      if not found then raise exception 'Jadwal absensi belum tersedia'; end if;
      if p_action='check_in' then
        if not exists(select 1 from public.training_attendance where participant_id=p.id and day_no=v_day) then
-         if d.closed_at is not null or not (d.checkin_open or (v_day=2 and d.scheduled_date=(clock_timestamp() at time zone 'Asia/Jakarta')::date) or (v_day=1 and s.phase='post' and d.checkout_open)) then raise exception 'Absen masuk hari % belum dibuka oleh trainer',v_day; end if;
+         if d.closed_at is not null or (d.scheduled_date is distinct from (clock_timestamp() at time zone 'Asia/Jakarta')::date) or not (d.checkin_open or (v_day=2 and d.scheduled_date=(clock_timestamp() at time zone 'Asia/Jakarta')::date) or (v_day=1 and s.phase='post' and d.checkout_open)) then raise exception 'Absen masuk hari % belum dibuka oleh trainer',v_day; end if;
          insert into public.training_attendance(participant_id,session_id,day_no) values(p.id,s.id,v_day);
        end if;
        if v_day=1 and s.phase='pre' and exists(select 1 from public.training_attendance where participant_id=p.id and day_no=1 and checked_out_at is null) then perform public.training_service('start',s.id,p_payload); end if;

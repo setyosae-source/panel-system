@@ -9,7 +9,7 @@ window.TrainingAttendance=(()=>{
  const rec=(p,n)=>(p?.attendance?.records||[]).find(r=>r.day_no===n);
  const day=(s,n)=>(s.days||[]).find(d=>d.day_no===n)||{day_no:n};
  const stateMessage=t=>{if($('notice'))$('notice').textContent=t;};
- const canCheckIn=(s,d)=>!s.attendance_closed_at&&!d.closed_at&&(d.checkin_open||d.self_checkin||(d.day_no===1&&s.phase==='post'&&d.checkout_open));
+ const canCheckIn=(s,d)=>!(d.day_no===1&&(s.days||[]).some(x=>x.day_no===2&&x.self_checkin))&&!s.attendance_closed_at&&!d.closed_at&&(d.checkin_open||d.self_checkin||(d.day_no===1&&s.phase==='post'&&d.checkout_open));
  function canStart(data){if(!data.session.attendance_enabled)return true;const r=rec(data,1);return !!r&&!r.checked_out_at;}
  async function action(button,fn){button.disabled=true;stateMessage('');try{const result=await fn();if(result)context.onState(result);}catch(e){stateMessage(e.message);}finally{button.disabled=false;}}
  function recordsHTML(p,s){return [1,2].map(n=>{const r=rec(p,n);return `<tr><td>Hari ${n}<small>${esc(date(day(s,n).scheduled_date))}</small></td><td>${esc(stamp(r?.checked_in_at))}</td><td>${esc(stamp(r?.checked_out_at))}</td></tr>`;}).join('');}
@@ -56,7 +56,7 @@ window.TrainingAttendance=(()=>{
   if($('attendanceQrOptions'))$('attendanceQrOptions').hidden=!s.attendance_enabled;
  }
  async function afterRegister(data,ctx){
-  if(!data.session.attendance_enabled||query.get('attendance')==='out')return data;
+  if(!data.session.attendance_enabled||query.get('attendance')==='out'||(data.session.days||[]).some(d=>d.day_no===2&&d.self_checkin))return data;
   const requested=Number(query.get('day'));
   const d=(data.session.days||[]).find(d=>d.day_no!==2&&canCheckIn(data.session,d)&&(!requested||d.day_no===requested));
   return d?ctx.api('check_in',{token:ctx.token,day_no:d.day_no}):data;

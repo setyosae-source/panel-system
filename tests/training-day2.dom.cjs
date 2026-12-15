@@ -4,7 +4,7 @@ const dom=new JSDOM('<div id="notice"></div><div id="attendanceParticipant"></di
 const w=dom.window;w.setInterval=()=>0;w.TrainingDoorprize={participant(){}};
 for(const name of ['training-scoreboard.js','training-attendance.js'])w.eval(fs.readFileSync(require('path').join(__dirname,'..',name),'utf8'));
 let calls=[];const ctx={token:'qa',api:async(a,p)=>{calls.push([a,p]);return d;},onState(){}};
-const d={session:{attendance_enabled:true,phase:'closed',days:[{day_no:1,scheduled_date:'2026-12-15'},{day_no:2,scheduled_date:'2026-12-16',self_checkin:true}]},participant:{id:'qa',name:'QA'},attendance:{records:[]},attempts:[],scoreboard:{locked:true}};
+const d={session:{attendance_enabled:true,phase:'closed',days:[{day_no:1,scheduled_date:'2026-12-15',checkout_open:true},{day_no:2,scheduled_date:'2026-12-16',self_checkin:true}]},participant:{id:'qa',name:'QA'},attendance:{records:[]},attempts:[],scoreboard:{locked:true}};
 (async()=>{
  w.TrainingAttendance.renderParticipant(d,ctx);
  assert(w.document.querySelector('[data-att-in="2"]'),'Absen masuk day2 available without trainer gate');
