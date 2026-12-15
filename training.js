@@ -120,6 +120,7 @@
     $('displayCode').textContent=data.join_code;$('joinLink').href=joinUrl;$('joinLink').textContent=joinUrl;
     const qr=qrcode(0,'M');qr.addData(joinUrl);qr.make();qrSvg=qr.createSvgTag({cellSize:5,margin:4,scalable:true});$('qr').innerHTML=qrSvg;
     TrainingAttendance.renderTrainer(data,{api,onState:renderTrainer});
+    window.TrainingTrainerLayout?.render(data);
   }
   async function refresh(){
     if(polling||submitting)return;polling=true;
@@ -177,4 +178,5 @@
   setInterval(tick,1000);setInterval(()=>{if(!document.hidden)refresh();if(examKey&&Date.now()-lastSync>15000)$('connection').textContent='Koneksi terputus. Jawaban disimpan di perangkat; tetap buka halaman ini.';},3000);
   refresh();
 })();
+
 

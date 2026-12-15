@@ -1,38 +1,39 @@
 <!doctype html>
-<html lang="id">
-<head>
+<html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#073f64"><meta name="robots" content="noindex">
-<title>SAE Training & Assessment — Trainer</title>
+<title>SAE Training &amp; Assessment — Trainer</title>
 <link rel="stylesheet" href="training.css">
 <link rel="stylesheet" href="training-live-monitor.css?v=20261215-live-1">
 <link rel="stylesheet" href="training-arena.css?v=20261214-arena-2">
 <link rel="stylesheet" href="training-safety.css?v=20261216-safety-1">
 <link rel="stylesheet" href="training-games.css?v=20261215-circuit-stages-3">
 <link rel="stylesheet" href="training-attendance.css?v=20261214-1">
-<script defer src="vendor/qrcode-1.4.4.min.js"></script>
-<script defer src="vendor/pdf-lib-1.17.1.min.js"></script>
-<script defer src="training-game-art.js?v=20261214-arena-2"></script>
-<script defer src="training-safety.js?v=20261216-safety-1"></script>
-<script defer src="training-games.js?v=20261216-safety-1"></script>
-<script defer src="training-arena.js?v=20261214-arena-2"></script>
-<script defer src="training-doorprize.js?v=20261216-day2"></script>
-<script defer src="training-scoreboard.js?v=20261216-day2"></script>
-<script defer src="training-attendance.js?v=20261216-day2-2"></script>
-<script defer src="training-live-monitor.js?v=20261215-live-1"></script>
-<script defer src="training.js?v=20261216-roster-1"></script>
-</head>
+<script defer="" src="vendor/qrcode-1.4.4.min.js"></script>
+<script defer="" src="vendor/pdf-lib-1.17.1.min.js"></script>
+<script defer="" src="training-game-art.js?v=20261214-arena-2"></script>
+<script defer="" src="training-safety.js?v=20261216-safety-1"></script>
+<script defer="" src="training-games.js?v=20261216-safety-1"></script>
+<script defer="" src="training-arena.js?v=20261214-arena-2"></script>
+<script defer="" src="training-doorprize.js?v=20261216-day2"></script>
+<script defer="" src="training-scoreboard.js?v=20261216-day2"></script>
+<script defer="" src="training-attendance.js?v=20261216-day2-2"></script>
+<script defer="" src="training-live-monitor.js?v=20261215-live-1"></script>
+<script defer="" src="training-trainer-layout.js?v=20261216-day2-layout-1"></script><script defer="" src="training.js?v=20261216-day2-layout-1"></script>
+<link rel="stylesheet" href="training-trainer-layout.css?v=20261216-day2-layout-1"></head>
 <body data-training-role="trainer">
-<header><a href="training-trainer.html" aria-label="SAE Training Trainer"><img src="assets/sae-energy-logo.webp" alt="SAE ENERGY"></a><div><strong>Training & Assessment</strong><small>Dashboard Trainer · SAE</small></div><nav aria-label="Halaman trainer"><a id="participantLink" href="training.html" target="_blank" rel="noopener">Buka halaman peserta</a><span class="badge">Trainer</span></nav></header>
+<header><a href="training-trainer.html" aria-label="SAE Training Trainer"><img src="assets/sae-energy-logo.webp" alt="SAE ENERGY"></a><div><strong>Training &amp; Assessment</strong><small>Dashboard Trainer · SAE</small></div><nav aria-label="Halaman trainer"><a id="participantLink" href="training.html" target="_blank" rel="noopener">Buka halaman peserta</a><span class="badge">Trainer</span></nav></header>
 <main>
-<section class="hero"><div><p class="eyebrow">SAE ENERGY · TRAINING CENTER</p><h1 id="title">UPS & Rectifier CEG</h1><p id="customer">Memuat sesi training…</p></div><span id="phaseBadge" class="badge">Menghubungkan</span></section>
+<section class="hero"><div><p class="eyebrow">SAE ENERGY · TRAINING CENTER</p><h1 id="title">UPS &amp; Rectifier CEG</h1><p id="customer">Memuat sesi training…</p></div><span id="phaseBadge" class="badge">Menghubungkan</span></section>
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="connection" role="status" class="connection"></div>
-<section id="trainerView" hidden>
-<section id="trainerLogin" class="card narrow"><p class="eyebrow">AREA TRAINER</p><h2>Masuk dengan akun SAE</h2><p>Akses untuk admin, owner, dan direktur SAE.</p><form id="loginForm"><label for="username">Username SAE</label><input id="username" required maxlength="100" autocomplete="username"><label for="password">Password</label><input id="password" type="password" required maxlength="256" autocomplete="current-password"><button type="submit">Masuk dashboard</button></form></section>
-<div id="dashboard" hidden><div class="toolbar"><h2>Dashboard trainer</h2><div><button id="refresh" class="secondary">Perbarui</button><button id="downloadPdf">Unduh laporan PDF</button><button id="logout" class="secondary">Keluar</button></div></div><div id="metrics" class="metrics"></div><section id="attendanceTrainer" class="card"></section><div class="dashboard-grid"><section class="card"><p class="eyebrow">KONTROL PELAKSANAAN</p><h2>Tahap assessment</h2><form id="phaseForm"><label for="phase">Tahap aktif</label><select id="phase"><option value="closed">Menunggu / Materi training</option><option value="pre">Buka Pre-test</option><option value="post">Buka Post-test</option><option value="finished">Selesai</option></select><label for="duration">Durasi setiap test (menit)</label><input id="duration" type="number" min="1" max="120" required><p class="muted">Perubahan tahap mengakhiri test yang sedang berjalan menggunakan jawaban terakhir tersimpan. Durasi baru berlaku pada test yang baru dimulai. Sesi yang selesai dapat dibuka kembali; hasil peserta tetap tersimpan dan test yang sudah selesai tidak diulang.</p><button type="submit">Terapkan tahap & durasi</button></form></section><section class="card qr-card"><p class="eyebrow">AKSES PESERTA</p><h2>Scan untuk bergabung</h2><div id="attendanceQrOptions" hidden><label for="attendanceQrDay">QR untuk hari</label><select id="attendanceQrDay"><option value="1">Hari pertama</option><option value="2">Hari kedua</option></select><label for="attendanceQrAction">Jenis absensi</label><select id="attendanceQrAction"><option value="in">Absen masuk</option><option value="out">Absen keluar</option></select></div><div id="qr"></div><p>Kode: <strong id="displayCode"></strong></p><a id="joinLink" target="_blank" rel="noopener"></a><div class="toolbar"><button id="copyLink" class="secondary">Salin tautan</button><button id="downloadQr" class="secondary">Unduh QR</button></div></section></div><section class="card"><div class="toolbar"><div><p class="eyebrow">LIVE RESULT</p><h2>Perbandingan pre-test & post-test</h2></div><span id="updated" class="muted"></span></div><p class="muted">Memperbarui otomatis setiap 3 detik. Hasil individual hanya dapat dilihat trainer dan peserta yang bersangkutan.</p><div class="table-scroll"><table><thead><tr><th>No.</th><th>Nama peserta</th><th>Bagian</th><th>Pre-test</th><th>Post-test</th><th>Peningkatan</th></tr></thead><tbody id="resultRows"></tbody></table></div></section></div>
+<section id="trainerView" hidden="">
+<section id="trainerLogin" class="card narrow"><p class="eyebrow">AREA TRAINER</p><h2>Masuk dengan akun SAE</h2><p>Akses untuk admin, owner, dan direktur SAE.</p><form id="loginForm"><label for="username">Username SAE</label><input id="username" required="" maxlength="100" autocomplete="username"><label for="password">Password</label><input id="password" type="password" required="" maxlength="256" autocomplete="current-password"><button type="submit">Masuk dashboard</button></form></section>
+<div id="dashboard" hidden=""><div class="toolbar"><h2>Dashboard trainer</h2><div><button id="refresh" class="secondary">Perbarui</button><button id="downloadPdf">Unduh laporan PDF</button><button id="logout" class="secondary">Keluar</button></div></div><section id="day2Workspace"><div class="trainer-day-heading"><div><p class="eyebrow">PELAKSANAAN HARI KEDUA</p><h2>Game &amp; Praktik</h2><p id="day2Date">Hari Kedua · WIB</p></div><nav aria-label="Kontrol hari kedua"><a href="#day2AttendanceMount">Kehadiran</a><a href="#day2GamesMount">Game</a><a href="#day2ScoreboardMount">Scoreboard</a></nav></div><div id="day2Metrics" class="metrics"></div><div id="day2GamesMount"></div><div class="trainer-day-grid"><div id="day2QrMount"><section class="card qr-card"><p class="eyebrow">AKSES PESERTA</p><h2>Absen Masuk Hari 2</h2><div id="attendanceQrOptions" hidden=""><label for="attendanceQrDay">QR untuk hari</label><select id="attendanceQrDay"><option value="1">Hari pertama</option><option value="2" selected="">Hari kedua</option></select><label for="attendanceQrAction">Jenis absensi</label><select id="attendanceQrAction"><option value="in">Absen masuk</option><option value="out">Absen keluar</option></select></div><div id="qr"></div><p>Kode: <strong id="displayCode"></strong></p><a id="joinLink" target="_blank" rel="noopener"></a><div class="toolbar"><button id="copyLink" class="secondary">Salin tautan</button><button id="downloadQr" class="secondary">Unduh QR</button></div></section></div><div id="day2AttendanceMount"><section id="attendanceTrainer" class="card"></section></div></div><div id="day2ScoreboardMount"></div></section><details id="day1History" class="trainer-history"><summary>Riwayat Hari 1</summary><div class="history-content"><div id="day1MetricsMount"><div id="metrics" class="metrics"></div></div><div id="day1ResultsMount"><section class="card"><div class="toolbar"><div><p class="eyebrow">LIVE RESULT</p><h2>Perbandingan pre-test &amp; post-test</h2></div><span id="updated" class="muted"></span></div><p class="muted">Memperbarui otomatis setiap 3 detik. Hasil individual hanya dapat dilihat trainer dan peserta yang bersangkutan.</p><div class="table-scroll"><table><thead><tr><th>No.</th><th>Nama peserta</th><th>Bagian</th><th>Pre-test</th><th>Post-test</th><th>Peningkatan</th></tr></thead><tbody id="resultRows"></tbody></table></div></section></div><section class="card"><p class="eyebrow">HARI PERTAMA</p><h2>Riwayat Kehadiran</h2><div class="table-scroll"><table><thead><tr><th>Nama / Bagian</th><th>Masuk</th><th>Selesai</th></tr></thead><tbody id="day1AttendanceRows"></tbody></table></div></section><div id="day1MonitorMount"></div><details id="assessmentSettings" class="trainer-disclosure"><summary>Pengaturan assessment hari pertama</summary><div id="day1SettingsMount"><section class="card"><p class="eyebrow">KONTROL PELAKSANAAN</p><h2>Tahap assessment</h2><form id="phaseForm"><label for="phase">Tahap aktif</label><select id="phase"><option value="closed">Menunggu / Materi training</option><option value="pre">Buka Pre-test</option><option value="post">Buka Post-test</option><option value="finished">Selesai</option></select><label for="duration">Durasi setiap test (menit)</label><input id="duration" type="number" min="1" max="120" required=""><p class="muted">Perubahan tahap mengakhiri test yang sedang berjalan menggunakan jawaban terakhir tersimpan. Durasi baru berlaku pada test yang baru dimulai. Sesi yang selesai dapat dibuka kembali; hasil peserta tetap tersimpan dan test yang sudah selesai tidak diulang.</p><button type="submit">Terapkan tahap &amp; durasi</button></form></section></div></details></div></details></div>
 </section>
-</main><footer>SAE ENERGY · Training & Assessment System <span>Pre-test → Training → Post-test</span></footer>
+</main><footer>SAE ENERGY · Training &amp; Assessment System <span>Hari 2 · Kehadiran → Game → Scoreboard</span></footer>
+
+
+
+
 </body></html>
-
-
