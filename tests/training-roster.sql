@@ -1,0 +1,60 @@
+begin;
+do $$
+declare s text:='qa-roster-'||gen_random_uuid();pid uuid;other_id uuid;old_token text:=repeat('o',64);new_token text:=repeat('n',64);old_hash text;result jsonb;r jsonb;failed boolean;before_count int;rid uuid;
+begin
+ insert into public.training_sessions(id,title,customer,project_no,phase,attendance_enabled,join_code) values(s,'QA Roster','QA','QA','closed',true,'QAONLY');
+ insert into public.training_days(session_id,day_no,scheduled_date) values(s,1,(clock_timestamp() at time zone 'Asia/Jakarta')::date-1),(s,2,(clock_timestamp() at time zone 'Asia/Jakarta')::date);
+ old_hash:=encode(extensions.digest(old_token,'sha256'),'hex');
+ insert into public.training_participants(session_id,name,department,token_hash) values(s,'QA Existing Name','Engineering',old_hash) returning id into pid;
+ insert into public.training_attempts(participant_id,phase,started_at,deadline,submitted_at,answers,score) values(pid,'pre',now()-interval '1 day',now()-interval '23 hours',now()-interval '23 hours 55 minutes','{"1":2}',80);
+ insert into public.training_attendance(participant_id,session_id,day_no,checked_in_at,checked_out_at) values(pid,s,1,now()-interval '1 day',now()-interval '20 hours');
+ failed:=false;begin perform public.training_final_portal('roster',s,'{"join_code":"WRONG"}');exception when others then failed:=true;end;
+ if not failed then raise exception 'Roster available without valid code'; end if;
+ r:=public.training_final_portal('roster',s,'{"join_code":"QAONLY"}');
+ if jsonb_array_length(r->'participant_roster')<>1 or r->'participant_roster'->0->>'department'<>'Engineering' then raise exception 'Roster missing data'; end if;
+ if r::text like '%token_hash%' or r::text like '%answers%' or r ? 'participants' then raise exception 'Roster leaks protected fields'; end if;
+ result:=public.training_final_portal('register',s,jsonb_build_object('participant_id',pid,'token',new_token,'join_code','QAONLY','name','WRONG','department','WRONG'));
+ if result->'participant'->>'id'<>pid::text or result->'participant'->>'department'<>'Engineering' then raise exception 'Selection did not retain existing identity'; end if;
+ if (select count(*) from public.training_participants where session_id=s)<>1 then raise exception 'Selection created duplicate participant'; end if;
+ if exists(select 1 from public.training_attendance where participant_id=pid and day_no=2) then raise exception 'Register auto-recorded attendance'; end if;
+ if (select token_hash from public.training_participants where id=pid)<>old_hash then raise exception 'Canonical grading seed changed'; end if;
+ if not exists(select 1 from jsonb_array_elements(result->'attempts') a where a->>'phase'='pre' and (a->>'score')::numeric=80 and a->'answers'='{"1":2}') then raise exception 'Prior results lost'; end if;
+ perform public.training_final_portal('state',s,jsonb_build_object('token',old_token));
+ perform public.training_final_portal('state',s,jsonb_build_object('token',new_token));
+ perform public.training_final_portal('check_in',s,jsonb_build_object('token',new_token,'day_no',2));
+ if not exists(select 1 from public.training_attendance where participant_id=pid and day_no=2) then raise exception 'New device unable to record attendance on existing ID'; end if;
+ -- Repeated registration is idempotent.
+ perform public.training_final_portal('register',s,jsonb_build_object('participant_id',pid,'token',new_token,'join_code','QAONLY'));
+ if (select count(*) from public.training_participant_devices where session_id=s)<>1 then raise exception 'Duplicate device'; end if;
+ failed:=false;begin perform public.training_final_portal('register',s,jsonb_build_object('token',repeat('d',64),'join_code','QAONLY','name',' qa   EXISTING name ','department','Other'));exception when others then failed:=true;end;
+ if not failed then raise exception 'Duplicate spelling accepted'; end if;
+ r:=public.training_final_portal('register',s,jsonb_build_object('token',repeat('a',64),'join_code','QAONLY','name','QA New Name','department','Utility'));
+ if r->'participant'->>'name'<>'QA New Name' or (select count(*) from public.training_participants where session_id=s)<>2 then raise exception 'New participant registration failed'; end if;
+ other_id:=(r->'participant'->>'id')::uuid;
+ failed:=false;begin perform public.training_final_portal('register',s,jsonb_build_object('token',new_token,'join_code','QAONLY','participant_id',other_id));exception when others then failed:=true;end;
+ if not failed then raise exception 'Existing device reassigned silently'; end if;
+ -- Randomized option order and grading use the original participant seed.
+ insert into public.training_questions(session_id,id,topic,slide,question,options,correct_index) values(s,1,'QA',1,'QA correct option','["Correct","Wrong1","Wrong2","Wrong3"]',0);
+ update public.training_sessions set phase='post' where id=s;
+ perform public.training_service('start',s,jsonb_build_object('token',old_token));
+ result:=public.training_final_portal('state',s,jsonb_build_object('token',old_token));
+ r:=public.training_final_portal('state',s,jsonb_build_object('token',new_token));
+ if result->'questions'<>r->'questions' then raise exception 'Option order changed on new device'; end if;
+ select (x.ord-1)::int into before_count from jsonb_array_elements_text(r->'questions'->0->'options') with ordinality x(value,ord) where x.value='Correct';
+ r:=public.training_final_portal('submit',s,jsonb_build_object('token',new_token,'phase','post','answers',jsonb_build_object('1',before_count)));
+ if not exists(select 1 from public.training_attempts where participant_id=pid and phase='post' and score=100) then raise exception 'New-device grading does not use original seed'; end if;
+ -- Aliased identity must work through games and final attendance as well.
+ perform public.training_final_portal('door_prepare',s,'{"slot":"opening","game_key":"alarm"}');
+ select id into rid from public.training_doorprize_rounds where session_id=s;
+ perform public.training_final_portal('door_release',s,jsonb_build_object('round_id',rid));
+ r:=public.training_final_portal('door_start',s,jsonb_build_object('token',new_token,'round_id',rid));
+ if r->'doorprize_question' is null then raise exception 'Aliased game authentication failed'; end if;
+ perform public.training_final_portal('door_close',s,jsonb_build_object('round_id',rid));
+ perform public.training_final_portal('scoreboard_open',s,'{}');
+ r:=public.training_final_portal('scoreboard_claim',s,jsonb_build_object('token',new_token));
+ if not (r->'scoreboard'->>'claimed')::boolean then raise exception 'Aliased scoreboard authentication failed'; end if;
+ if (select score from public.training_attempts where participant_id=pid and phase='pre')<>80 then raise exception 'Historic score changed'; end if;
+ raise notice 'PASS: roster gate, existing ID reuse, no duplicate, original results preserved, old/new device auth, explicit check-in, game and scoreboard, new names, duplicate-spelling prevention';
+end $$;
+rollback;
+select 'PASS: roster QA rolled back' result;

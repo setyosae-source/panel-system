@@ -157,7 +157,8 @@
   }
   if($('participantLink'))$('participantLink').href=`training.html?session=${encodeURIComponent(session)}`;
   show('participantView',!trainer);show('trainerView',trainer);if($('joinCode'))$('joinCode').value=params.get('code')||'';
-  $('registerForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{if(!token){token=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem(key,token);}let data=await api('register',{token,name:$('name').value,department:$('department').value,join_code:$('joinCode').value.trim().toUpperCase()});data=await TrainingAttendance.afterRegister(data,{api,token});renderParticipant(data);});});
+  if(!trainer)TrainingRoster.init({api});
+  $('registerForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{if(!token){token=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem(key,token);}let data=await api('register',{token,...TrainingRoster.registration(),join_code:$('joinCode').value.trim().toUpperCase()});data=await TrainingAttendance.afterRegister(data,{api,token});renderParticipant(data);});});
   $('loginForm')?.addEventListener('submit',e=>{e.preventDefault();run(e.submitter,async()=>{const result=await api('login',{username:$('username').value.trim(),password:$('password').value});trainerToken=result.token;sessionStorage.setItem(trainerKey,trainerToken);$('password').value='';await refresh();});});
   $('startTest')?.addEventListener('click',e=>run(e.currentTarget,async()=>{renderParticipant(await api('start',{token}));window.scrollTo({top:0,behavior:'smooth'});}));
   $('examForm')?.addEventListener('change',e=>{if(!e.target.dataset.question)return;answers[e.target.dataset.question]=Number(e.target.value);dirty=true;persistDraft();updateCount();$('saveStatus').textContent='Menyimpan jawaban…';scheduleSave();});
@@ -176,3 +177,4 @@
   setInterval(tick,1000);setInterval(()=>{if(!document.hidden)refresh();if(examKey&&Date.now()-lastSync>15000)$('connection').textContent='Koneksi terputus. Jawaban disimpan di perangkat; tetap buka halaman ini.';},3000);
   refresh();
 })();
+

@@ -15,7 +15,8 @@
 <script defer src="training-doorprize.js?v=20261216-day2"></script>
 <script defer src="training-scoreboard.js?v=20261216-day2"></script>
 <script defer src="training-attendance.js?v=20261216-day2-2"></script>
-<script defer src="training.js?v=20261215-late-join"></script>
+<script defer src="training-roster.js?v=20261216-roster-1"></script>
+<script defer src="training.js?v=20261216-roster-1"></script>
 </head>
 <body data-training-role="participant">
 <header><a href="training.html" aria-label="SAE Training"><img src="assets/sae-energy-logo.webp" alt="SAE ENERGY"></a><div><strong>Training & Assessment</strong><small>PT Sarana Andalan Elektrika</small></div><nav aria-label="Halaman peserta"><span class="badge">Peserta</span></nav></header>
@@ -25,7 +26,7 @@
 <div id="connection" role="status" class="connection"></div>
 <section id="participantView" hidden>
 <section id="attendanceParticipant" class="card" hidden></section>
-<section id="registration" class="card narrow" hidden><p class="eyebrow">SELAMAT DATANG</p><h2>Daftar sebagai peserta</h2><form id="registerForm"><label for="name">Nama lengkap</label><input id="name" name="name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Nama yang akan tercantum pada laporan"><label for="department">Bagian / Departemen</label><input id="department" name="department" required maxlength="100" placeholder="Contoh: Engineering"><label for="joinCode">Kode bergabung</label><input id="joinCode" name="code" required maxlength="20" autocomplete="off" placeholder="Kode dari trainer"><button type="submit">Daftar & lanjutkan</button></form></section>
+<section id="registration" class="card narrow" hidden><p class="eyebrow">SELAMAT DATANG</p><h2>Daftar sebagai peserta</h2><form id="registerForm"><label for="joinCode">Kode bergabung</label><input id="joinCode" name="code" required maxlength="20" autocomplete="off" placeholder="Kode dari trainer"><small id="rosterStatus" role="status"></small><label for="participantSelect">Nama peserta</label><select id="participantSelect" required disabled><option value="">Isi kode bergabung terlebih dahulu</option></select><div id="newParticipantFields" hidden><label for="name">Nama lengkap</label><input id="name" name="name" required disabled minlength="2" maxlength="100" autocomplete="name" placeholder="Nama lengkap"></div><label for="department">Bagian / Departemen</label><input id="department" name="department" required readonly maxlength="100" placeholder="Bagian / Departemen"><button type="submit">Masuk & lanjutkan</button></form></section>
 <section id="participantHome" hidden><div class="identity card"><div><p class="eyebrow">PESERTA</p><h2 id="participantName"></h2><p id="participantDepartment"></p></div><span class="badge">Identitas tersimpan</span></div><section id="testIntro" class="card"><h2 id="introTitle"></h2><p id="introText"></p><button id="startTest" hidden>Mulai test</button></section><section class="card"><h2>Hasil assessment Anda</h2><div id="ownResults" class="metrics"></div></section></section>
 <section id="exam" hidden><div class="exam-bar"><div><strong id="examTitle"></strong><p id="answerCount"></p></div><div><span class="timer" id="timer">20:00</span><small id="saveStatus" aria-live="polite">Jawaban tersimpan otomatis</small></div></div><form id="examForm"><div id="questions"></div><section class="card submit-card"><button type="submit" id="submitTest">Kirim jawaban & lihat nilai</button></section></form></section>
 </section>
