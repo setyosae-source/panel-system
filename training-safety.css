@@ -2,3 +2,8 @@
 
 
 .safety-game .safety-scenario{padding:12px 14px;border-left:4px solid #55d4de;border-radius:8px;background:#0b293d;margin:16px 0}.safety-scenario strong{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#8ee6ed}.safety-scenario p{margin:6px 0 0;color:#e5f6fa;line-height:1.5}
+
+/* The general game theme has an ID selector: selected states must win visibly. */
+#doorprizeParticipant .safety-game button.safety-option.selected,.safety-game button.safety-option.selected{background:#073c56!important;color:#fff!important;border:3px solid #61edf0!important;box-shadow:0 0 0 3px #32dce633,inset 0 0 18px #23bed522!important;transform:translateY(-2px)}
+.safety-game button.safety-option.selected::after{content:'✓ DIPILIH';display:block;width:max-content;max-width:100%;margin:10px auto 0;padding:5px 10px;border-radius:20px;background:#71edf0;color:#073045;font-size:12px;font-weight:900;letter-spacing:.04em}
+.safety-game button:not(:disabled):active{transform:scale(.97)}.safety-game button:focus-visible{outline:3px solid #70eff1;outline-offset:3px}.safety-scene .safety-found-marks{pointer-events:none}.safety-game button:disabled{opacity:.65}

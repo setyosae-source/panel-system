@@ -8,13 +8,17 @@ const click=s=>{const b=root.querySelector(s);assert(b,s);b.dispatchEvent(new w.
 async function check(){click('.safety-check');await new Promise(r=>setImmediate(r));}
 (async()=>{
  render();assert.equal(root.querySelectorAll('[data-hazard]').length,4);
- for(const id of content.solution.stages[0])click(`[data-hazard="${id}"]`);assert(root.querySelector('.safety-counter').textContent.includes('4 / 4'));await check();
+ for(const id of content.solution.stages[0])click(`[data-hazard="${id}"]`);assert(root.querySelector('.safety-counter').textContent.includes('4 / 4'));assert.equal(root.querySelectorAll('.safety-found-marks circle').length,4);await check();
  assert.equal(root.querySelectorAll('.safety-option').length,7);for(const id of content.solution.stages[1])click(`[data-pick="${id}"]`);await check();
  assert(root.querySelector('.safety-scenario').textContent.includes('Pekerjaan belum dimulai'));
  for(const id of content.solution.stages[2])click(`[data-add="${id}"]`);assert.equal(root.querySelectorAll('[data-remove]').length,5);await check();
  click('[data-pick="stop"]');await check();click('[data-pick="evacuate"]');await check();assert.equal(moves.length,5);
  // Server progress survives a refreshed UI without trusting a client stage.
  progress={stage:3};stage=3;root.dataset.safety='';render();assert(root.textContent.includes('Amankah Disentuh'));assert(!root.querySelector('[data-hazard]'));
+ // Selected choices remain visibly distinct despite the global gold button theme.
+ const style=w.document.createElement('style');style.textContent='#doorprizeParticipant button:not(.secondary){background:linear-gradient(#fff197,#ffd142);color:#142331}'+fs.readFileSync(path.join(base,'training-safety.css'),'utf8');w.document.head.append(style);root.id='doorprizeParticipant';
+ click('[data-pick="stop"]');let picked=root.querySelector('[data-pick="stop"]');assert.equal(picked.getAttribute('aria-pressed'),'true');assert.equal(w.getComputedStyle(picked).backgroundColor,'rgb(7, 60, 86)');assert(root.querySelector('.safety-counter').textContent.includes('Pilihan dicatat'));
+ click('[data-pick="touch"]');assert.equal(picked.getAttribute('aria-pressed'),'false');assert.equal(root.querySelector('[data-pick="touch"]').getAttribute('aria-pressed'),'true');
  // Standard games still dispatch through the original renderer.
  const old=w.document.createElement('div');w.document.body.append(old);w.TrainingGames.render(old,{round_id:'qa-legacy',question:'Urutan',game:{config:{kind:'power_path',length:2,nodes:[{id:'battery',label:'Baterai'},{id:'inverter',label:'Inverter'}]},progress:{}}},async()=>{});assert(old.querySelector('.game-path'));
  console.log('PASS: five interactive safety stages, APD, ordering, choices, server-stage resume, legacy game compatibility');w.close();
