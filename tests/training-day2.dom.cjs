@@ -1,0 +1,20 @@
+const {JSDOM}=require('jsdom');
+const fs=require('fs'),assert=require('assert');
+const dom=new JSDOM('<div id="notice"></div><div id="attendanceParticipant"></div><form id="registerForm"><button></button></form>',{url:'https://sae-energy.site/training.html',runScripts:'outside-only'});
+const w=dom.window;w.setInterval=()=>0;w.TrainingDoorprize={participant(){}};
+for(const name of ['training-scoreboard.js','training-attendance.js'])w.eval(fs.readFileSync(require('path').join(__dirname,'..',name),'utf8'));
+let calls=[];const ctx={token:'qa',api:async(a,p)=>{calls.push([a,p]);return d;},onState(){}};
+const d={session:{attendance_enabled:true,phase:'closed',days:[{day_no:1,scheduled_date:'2026-12-15'},{day_no:2,scheduled_date:'2026-12-16',self_checkin:true}]},participant:{id:'qa',name:'QA'},attendance:{records:[]},attempts:[],scoreboard:{locked:true}};
+(async()=>{
+ w.TrainingAttendance.renderParticipant(d,ctx);
+ assert(w.document.querySelector('[data-att-in="2"]'),'Absen masuk day2 available without trainer gate');
+ assert.equal(calls.length,0,'Rendering/login must not record attendance');
+ await w.TrainingAttendance.afterRegister(d,ctx);assert.equal(calls.length,0,'Registration must not auto-checkin day2');
+ w.document.querySelector('[data-att-in="2"]').click();await new Promise(r=>setImmediate(r));assert.equal(calls[0][0],'check_in');assert.equal(calls[0][1].day_no,2);
+ d.attendance.records=[{day_no:2,checked_in_at:new Date().toISOString()}];d.scoreboard={locked:false,deadline:new Date(Date.now()+180000).toISOString()};
+ w.TrainingAttendance.renderParticipant(d,ctx);assert(!w.document.querySelector('[data-att-in="2"]'));assert(w.document.getElementById('claimScoreboard'));assert(!w.document.querySelector('[data-att-out="2"]'),'No bypass checkout');
+ w.document.getElementById('claimScoreboard').click();await new Promise(r=>setImmediate(r));assert.equal(calls.at(-1)[0],'scoreboard_claim');
+ d.scoreboard={final:true,rows:[{position:1,name:'QA <script>',department:'QA',attendance_points:200,pre_score:null,post_score:90,game_count:0,total_score:90,total_ms:90000}]};w.TrainingScoreboard.render(d,ctx);assert(w.document.querySelector('.scoreboard-podium'));assert(!w.document.querySelector('script'));assert(w.document.querySelector('#finalScoreboardParticipant tbody').textContent.includes('—'));
+ console.log('PASS: click-only attendance, no login/registration side effects, day2 button, scoreboard claim, podium, escaping, missing scores');
+ w.close();
+})();
