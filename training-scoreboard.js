@@ -10,8 +10,9 @@ window.TrainingScoreboard=(()=>{
   latest=d;ctx=c;trainer=isTrainer;if(d.scoreboard?.server_time)offset=Date.parse(d.scoreboard.server_time)-Date.now();
   const id=isTrainer?'finalScoreboardTrainer':'finalScoreboardParticipant';let root=document.getElementById(id);
   if(!root){root=document.createElement('section');root.id=id;root.className='card';document.getElementById(isTrainer?'attendanceTrainer':'attendanceParticipant').after(root);}
-  root.hidden=!d.session.attendance_enabled||(!isTrainer&&!d.participant);if(root.hidden)return;
-  const b=d.scoreboard||{locked:true},rows=b.rows||[],checked=(d.attendance?.records||[]).some(r=>r.day_no===2);
+  const b=d.scoreboard||{locked:true};
+  root.hidden=!d.session.attendance_enabled||(!isTrainer&&(!d.participant||b.locked!==false&&!b.final));if(root.hidden){root.replaceChildren();return;}
+  const rows=b.rows||[],checked=(d.attendance?.records||[]).some(r=>r.day_no===2);
   root.innerHTML=`<p class="eyebrow">SAE ENERGY · SCOREBOARD</p><h2>${b.final?'Hasil Akhir Training':isTrainer?'Scoreboard Sementara':'Papan Peringkat'}</h2>`;
   if(isTrainer){root.innerHTML+=`<button id="calculateScoreboard" ${!b.locked?'disabled':''}>${b.locked?'Hitung Scoreboard':b.final?'Scoreboard selesai':'Menunggu 3 menit'}</button>${!b.locked&&!b.final?'<p id="scoreboardCountdown"></p>':''}`;}
   else if(b.locked){root.innerHTML+='<p>🔒 Dibuka trainer di akhir sesi.</p>';return;}
@@ -25,3 +26,4 @@ window.TrainingScoreboard=(()=>{
  setInterval(tick,1000);
  return {render};
 })();
+

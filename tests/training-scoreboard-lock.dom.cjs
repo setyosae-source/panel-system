@@ -1,0 +1,10 @@
+const {JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('assert');
+const dom=new JSDOM('<div id="attendanceParticipant"></div><div id="attendanceTrainer"></div>',{url:'https://sae-energy.site/training.html',runScripts:'outside-only'}),w=dom.window;
+w.setInterval=()=>0;w.eval(fs.readFileSync(path.join(__dirname,'..','training-scoreboard.js'),'utf8'));
+const data={session:{attendance_enabled:true},participant:{id:'qa'},attendance:{records:[{day_no:2}]},scoreboard:{locked:true,rows:[{name:'Must remain hidden'}]}},ctx={api(){throw Error('unexpected action')},onState(){}};
+w.TrainingScoreboard.render(data,ctx);const root=w.document.getElementById('finalScoreboardParticipant');assert(root.hidden);assert.equal(root.textContent,'');
+data.scoreboard={locked:false,deadline:new Date(Date.now()+180000).toISOString()};w.TrainingScoreboard.render(data,ctx);assert(!root.hidden);assert(root.querySelector('#claimScoreboard'));assert(!root.querySelector('table'));
+data.scoreboard={locked:true};w.TrainingScoreboard.render(data,ctx);assert(root.hidden);assert.equal(root.textContent,'');
+delete data.scoreboard;w.TrainingScoreboard.render(data,ctx);assert(root.hidden);
+data.scoreboard={locked:true,rows:[]};w.TrainingScoreboard.render(data,ctx,true);assert(!w.document.getElementById('finalScoreboardTrainer').hidden);assert(w.document.getElementById('calculateScoreboard'));
+console.log('PASS: participant scoreboard fully absent while locked; claim appears only when opened; trainer retains controls');w.close();

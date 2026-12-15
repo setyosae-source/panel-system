@@ -1,15 +1,175 @@
 {
- "title":"Safety & APD — Siap Bekerja Aman",
- "question":"Amankan area, pilih APD, dan tentukan tindakan kerja yang aman.",
- "config":{
-  "kind":"safety","version":1,
-  "stages":[
-   {"id":"hazards","type":"find","label":"Temukan Bahaya","prompt":"Ketuk 4 kondisi tidak aman di area kerja.","count":4,"items":[{"id":"wet","label":"Lantai basah"},{"id":"cable","label":"Kabel melintang"},{"id":"exit","label":"Jalur keluar terhalang"},{"id":"lead","label":"Kabel alat rusak"}]},
-   {"id":"ppe","type":"select","label":"Pilih APD","prompt":"Untuk merapikan material, rambu area mewajibkan helm, sepatu keselamatan, kacamata dan sarung tangan kerja. Pilih yang layak.","count":4,"items":[{"id":"goggles","label":"Kacamata utuh","icon":"goggles"},{"id":"broken_glove","label":"Sarung tangan sobek","icon":"glove","damaged":true},{"id":"boots","label":"Sepatu keselamatan utuh","icon":"boots"},{"id":"helmet","label":"Helm utuh","icon":"helmet"},{"id":"sandals","label":"Sandal","icon":"sandals"},{"id":"gloves","label":"Sarung tangan kerja utuh","icon":"glove"},{"id":"broken_helmet","label":"Helm retak","icon":"helmet","damaged":true}]},
-   {"id":"prepare","type":"order","label":"Persiapan Kerja","prompt":"Ketuk langkah persiapan secara berurutan.","items":[{"id":"controls","label":"Tentukan pengendalian"},{"id":"ready","label":"Briefing; mulai setelah dinyatakan aman"},{"id":"scope","label":"Pahami pekerjaan"},{"id":"equipment","label":"Periksa izin yang diperlukan, alat & APD"},{"id":"risk","label":"Identifikasi bahaya"}]},
-   {"id":"energy","type":"choice","label":"Amankah Disentuh?","prompt":"MCB input OFF, tetapi baterai dan suplai alternatif belum diperiksa. Teknisi akan membuka bagian dalam panel. Apa tindakan Anda?","items":[{"id":"touch","label":"Mulai; MCB input sudah OFF"},{"id":"stop","label":"Hentikan. Petugas berwenang mengidentifikasi seluruh energi, melakukan isolasi/LOTO, mengamankan energi tersimpan dan memverifikasi aman sesuai SOP."},{"id":"gloves_only","label":"Cukup memakai sarung tangan kerja"}]},
-   {"id":"emergency","type":"choice","label":"Tanggap Darurat","prompt":"Alarm evakuasi berbunyi. Apa tindakan Anda?","items":[{"id":"tools","label":"Kembali mengambil alat dan barang pribadi"},{"id":"gather","label":"Berkumpul di dekat sumber bahaya"},{"id":"evacuate","label":"Hentikan pekerjaan dengan aman, ikuti arahan petugas dan jalur evakuasi menuju titik kumpul."}]}
-  ]
- },
- "solution":{"stages":[["wet","cable","exit","lead"],["helmet","boots","goggles","gloves"],["scope","risk","controls","equipment","ready"],"stop","evacuate"]}
+  "title": "Safety & APD — Siap Bekerja Aman",
+  "question": "Amankan area, pilih APD, dan tentukan tindakan kerja yang aman.",
+  "config": {
+    "kind": "safety",
+    "version": 1,
+    "stages": [
+      {
+        "id": "hazards",
+        "type": "find",
+        "label": "Temukan Bahaya",
+        "prompt": "Ketuk 4 kondisi tidak aman di area kerja.",
+        "count": 4,
+        "items": [
+          {
+            "id": "wet",
+            "label": "Lantai basah"
+          },
+          {
+            "id": "cable",
+            "label": "Kabel melintang"
+          },
+          {
+            "id": "exit",
+            "label": "Jalur keluar terhalang"
+          },
+          {
+            "id": "lead",
+            "label": "Kabel alat rusak"
+          }
+        ]
+      },
+      {
+        "id": "ppe",
+        "type": "select",
+        "label": "Pilih APD",
+        "prompt": "Untuk merapikan material, rambu area mewajibkan helm, sepatu keselamatan, kacamata dan sarung tangan kerja. Pilih yang layak.",
+        "count": 4,
+        "items": [
+          {
+            "id": "goggles",
+            "label": "Kacamata utuh",
+            "icon": "goggles"
+          },
+          {
+            "id": "broken_glove",
+            "label": "Sarung tangan sobek",
+            "icon": "glove",
+            "damaged": true
+          },
+          {
+            "id": "boots",
+            "label": "Sepatu keselamatan utuh",
+            "icon": "boots"
+          },
+          {
+            "id": "helmet",
+            "label": "Helm utuh",
+            "icon": "helmet"
+          },
+          {
+            "id": "sandals",
+            "label": "Sandal",
+            "icon": "sandals"
+          },
+          {
+            "id": "gloves",
+            "label": "Sarung tangan kerja utuh",
+            "icon": "glove"
+          },
+          {
+            "id": "broken_helmet",
+            "label": "Helm retak",
+            "icon": "helmet",
+            "damaged": true
+          }
+        ]
+      },
+      {
+        "id": "prepare",
+        "type": "order",
+        "label": "Persiapan Sebelum Bekerja",
+        "prompt": "Urutkan tahapan persiapan kerja aman, dari memahami tugas sampai siap memulai pekerjaan.",
+        "items": [
+          {
+            "id": "controls",
+            "label": "Tentukan pengendalian"
+          },
+          {
+            "id": "ready",
+            "label": "Briefing; mulai setelah dinyatakan aman"
+          },
+          {
+            "id": "scope",
+            "label": "Pahami pekerjaan"
+          },
+          {
+            "id": "equipment",
+            "label": "Periksa izin yang diperlukan, alat & APD"
+          },
+          {
+            "id": "risk",
+            "label": "Identifikasi bahaya"
+          }
+        ],
+        "scenario": "Anda mendapat tugas merapikan material di area kerja. Pekerjaan belum dimulai."
+      },
+      {
+        "id": "energy",
+        "type": "choice",
+        "label": "Amankah Disentuh?",
+        "prompt": "MCB input OFF, tetapi baterai dan suplai alternatif belum diperiksa. Teknisi akan membuka bagian dalam panel. Apa tindakan Anda?",
+        "items": [
+          {
+            "id": "touch",
+            "label": "Mulai; MCB input sudah OFF"
+          },
+          {
+            "id": "stop",
+            "label": "Hentikan. Petugas berwenang mengidentifikasi seluruh energi, melakukan isolasi/LOTO, mengamankan energi tersimpan dan memverifikasi aman sesuai SOP."
+          },
+          {
+            "id": "gloves_only",
+            "label": "Cukup memakai sarung tangan kerja"
+          }
+        ]
+      },
+      {
+        "id": "emergency",
+        "type": "choice",
+        "label": "Tanggap Darurat",
+        "prompt": "Alarm evakuasi berbunyi. Apa tindakan Anda?",
+        "items": [
+          {
+            "id": "tools",
+            "label": "Kembali mengambil alat dan barang pribadi"
+          },
+          {
+            "id": "gather",
+            "label": "Berkumpul di dekat sumber bahaya"
+          },
+          {
+            "id": "evacuate",
+            "label": "Hentikan pekerjaan dengan aman, ikuti arahan petugas dan jalur evakuasi menuju titik kumpul."
+          }
+        ]
+      }
+    ]
+  },
+  "solution": {
+    "stages": [
+      [
+        "wet",
+        "cable",
+        "exit",
+        "lead"
+      ],
+      [
+        "helmet",
+        "boots",
+        "goggles",
+        "gloves"
+      ],
+      [
+        "scope",
+        "risk",
+        "controls",
+        "equipment",
+        "ready"
+      ],
+      "stop",
+      "evacuate"
+    ]
+  }
 }

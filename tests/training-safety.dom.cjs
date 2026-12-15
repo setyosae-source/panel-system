@@ -10,6 +10,7 @@ async function check(){click('.safety-check');await new Promise(r=>setImmediate(
  render();assert.equal(root.querySelectorAll('[data-hazard]').length,4);
  for(const id of content.solution.stages[0])click(`[data-hazard="${id}"]`);assert(root.querySelector('.safety-counter').textContent.includes('4 / 4'));await check();
  assert.equal(root.querySelectorAll('.safety-option').length,7);for(const id of content.solution.stages[1])click(`[data-pick="${id}"]`);await check();
+ assert(root.querySelector('.safety-scenario').textContent.includes('Pekerjaan belum dimulai'));
  for(const id of content.solution.stages[2])click(`[data-add="${id}"]`);assert.equal(root.querySelectorAll('[data-remove]').length,5);await check();
  click('[data-pick="stop"]');await check();click('[data-pick="evacuate"]');await check();assert.equal(moves.length,5);
  // Server progress survives a refreshed UI without trusting a client stage.

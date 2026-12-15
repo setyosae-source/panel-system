@@ -8,10 +8,10 @@ window.TrainingSafetyGame=(()=>{
   if(!task){root.innerHTML='<div class="safety-game"><h3>✓ Misi Safety Selesai</h3></div>';return;}
   let m=states.get(q.round_id);if(!m){m={stage:-1,value:null};states.set(q.round_id,m);}m.send=send;
   if(m.stage!==stage){m.stage=stage;m.value=task.type==='choice'?'':[];m.busy=false;}
-  const signature=q.round_id+':'+stage;
+  const signature=q.round_id+':'+stage+':'+JSON.stringify([task.label,task.scenario,task.prompt]);
   if(root.dataset.safety===signature){feedback();return;}
   root.dataset.safety=signature;root.classList.add('safety-host');
-  root.innerHTML=`<section class="safety-game"><div class="safety-top"><div><p>SAE ENERGY · SAFETY MISSION</p><h3>${esc(task.label)}</h3></div><span class="safety-emblem">🛡️</span></div><div class="safety-progress">${c.stages.map((_,i)=>`<span class="${i<stage?'done':i===stage?'active':''}"></span>`).join('')}</div><p>${esc(task.prompt)}</p><div class="safety-play"></div><p class="safety-counter"></p><button type="button" class="safety-check">${task.type==='find'?'Periksa Area':'Periksa & Lanjutkan'}</button><p class="safety-feedback" role="status"></p><small class="safety-note">Simulasi umum · Pekerjaan nyata mengikuti SOP lokasi.</small></section>`;
+  root.innerHTML=`<section class="safety-game"><div class="safety-top"><div><p>SAE ENERGY · SAFETY MISSION</p><h3>${esc(task.label)}</h3></div><span class="safety-emblem">🛡️</span></div><div class="safety-progress">${c.stages.map((_,i)=>`<span class="${i<stage?'done':i===stage?'active':''}"></span>`).join('')}</div>${task.scenario?`<div class="safety-scenario"><strong>Situasi</strong><p>${esc(task.scenario)}</p></div>`:''}<p>${esc(task.prompt)}</p><div class="safety-play"></div><p class="safety-counter"></p><button type="button" class="safety-check">${task.type==='find'?'Periksa Area':'Periksa & Lanjutkan'}</button><p class="safety-feedback" role="status"></p><small class="safety-note">Simulasi umum · Pekerjaan nyata mengikuti SOP lokasi.</small></section>`;
   const area=root.querySelector('.safety-play');
   function feedback(){const node=root.querySelector('.safety-feedback');if(node)node.textContent=[progress.feedback,(q.game.penalty_ms||0)?`Penalti ${q.game.penalty_ms/1000} detik`:null].filter(Boolean).join(' · ');}
   function selected(){
@@ -35,3 +35,4 @@ window.TrainingSafetyGame=(()=>{
  }
  return {render};
 })();
+

@@ -1,0 +1,31 @@
+begin;
+do $$
+declare sid text:='qa-start-'||gen_random_uuid();pid uuid;r1 uuid;r2 uuid;token text:=repeat('w',64);d jsonb;t1 timestamptz;t2 timestamptz;release2 timestamptz;
+begin
+ insert into public.training_sessions(id,title,customer,project_no,phase,attendance_enabled) values(sid,'QA Start','QA','QA','closed',true);
+ insert into public.training_days(session_id,day_no,scheduled_date) values(sid,1,(clock_timestamp() at time zone 'Asia/Jakarta')::date-1),(sid,2,(clock_timestamp() at time zone 'Asia/Jakarta')::date);
+ insert into public.training_participants(session_id,name,department,token_hash) values(sid,'QA Start','QA',encode(extensions.digest(token,'sha256'),'hex')) returning id into pid;
+ insert into public.training_attendance(participant_id,session_id,day_no) values(pid,sid,2);
+ perform public.training_final_portal('door_prepare',sid,'{"slot":"opening","game_key":"safety"}');select id into r1 from public.training_doorprize_rounds where session_id=sid;
+ perform public.training_final_portal('door_release',sid,jsonb_build_object('round_id',r1));
+ d:=public.training_final_portal('door_state',sid,jsonb_build_object('token',token));
+ if (d->'doorprize_question')<>'null'::jsonb then raise exception 'Question shown before start'; end if;
+ if (d->'doorprize_current'->>'auto_start_at')::timestamptz-(d->'doorprize_current'->>'released_at')::timestamptz<>interval '5 seconds' then raise exception 'Start window not five seconds'; end if;
+ perform public.training_final_portal('door_start',sid,jsonb_build_object('round_id',r1,'token',token));
+ select started_at into t1 from public.training_doorprize_responses where round_id=r1 and participant_id=pid and started_manually;
+ if t1 is null then raise exception 'Manual start failed'; end if;
+ perform public.training_final_portal('door_close',sid,jsonb_build_object('round_id',r1));
+ perform public.training_final_portal('door_prepare',sid,'{"slot":"opening","game_key":"safety"}');select id into r2 from public.training_doorprize_rounds where session_id=sid and id<>r1;
+ perform public.training_final_portal('door_release',sid,jsonb_build_object('round_id',r2));
+ d:=public.training_final_portal('door_state',sid,jsonb_build_object('token',token));
+ if (d->'doorprize_question')<>'null'::jsonb then raise exception 'New game missing its own Start gate'; end if;
+ update public.training_doorprize_rounds set released_at=clock_timestamp()-interval '6 seconds' where id=r2 returning released_at into release2;
+ d:=public.training_final_portal('door_state',sid,jsonb_build_object('token',token));
+ select started_at into t2 from public.training_doorprize_responses where round_id=r2 and participant_id=pid and not started_manually;
+ if t2 is distinct from release2+interval '5 seconds' then raise exception 'Automatic start not anchored to fifth second'; end if;
+ perform public.training_final_portal('door_state',sid,jsonb_build_object('token',token));
+ if t2 is distinct from (select started_at from public.training_doorprize_responses where round_id=r2 and participant_id=pid) then raise exception 'Refresh changed start time'; end if;
+ if t1 is distinct from (select started_at from public.training_doorprize_responses where round_id=r1 and participant_id=pid) then raise exception 'Next game changed previous start'; end if;
+end $$;
+rollback;
+select 'PASS: each round has Start gate; manual start, five-second automatic start and immutable times' result;
