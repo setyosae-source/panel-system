@@ -6,7 +6,10 @@ window.TrainingGames=(()=>{
  const titles={shopping:'BELANJA ENGINEER',setup:'SETTING UNIT',monitor:'MONITORING & ALARM',care:'PERAWATAN UNIT',safety:'SAFETY & APD',generator:'NYALAKAN 5 RUMAH',circuit:'MISI UPS · 4 TARGET',components:'KOMPONEN & FUNGSI',power_path:'PLN PADAM!',alarm:'DETEKTIF ALARM',load_priority:'JAGA BEBAN MENYALA'};
  const art=kind=>TrainingGameArt.icon(kind);
  function render(root,q,send){
-  if(['shopping','setup','monitor','care'].includes(q.game.config.kind)){TrainingEngineer.render(root,q,send);return;}
+  if(['shopping','setup','monitor','care'].includes(q.game.config.kind)){
+   try{if(!window.TrainingEngineer)throw new Error('File game belum termuat');window.TrainingEngineer.render(root,q,send);}
+   catch(e){console.error('Training game render failed',e);root.innerHTML='<section class="engineer-game"><h3>Game perlu dimuat ulang</h3><p>Tekan tombol di bawah untuk memuat soal terbaru.</p><button type="button" class="engineer-reload">Muat ulang soal</button></section>';root.querySelector('.engineer-reload').onclick=()=>location.reload();}return;
+  }
   if(q.game.config.kind==='safety'){TrainingSafetyGame.render(root,q,send);return;}
   const g=q.game,c=g.config;let m=memories.get(q.round_id);if(!m){let draft;try{draft=JSON.parse(sessionStorage.getItem('sae_game_'+q.round_id)||'null');}catch{}m={value:draft?.value??g.progress?.value??(c.kind==='components'||c.kind==='alarm'?{}:[]),angle:0,pending:0,draining:false,progress:g.progress||{},penalty:g.penalty_ms||0};memories.set(q.round_id,m);}
   if(c.kind==='circuit'&&c.version===2){const stage=g.progress?.stage||0;if(m.stage!==stage){m.value=g.progress?.value||[];m.stage=stage;}}

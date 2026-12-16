@@ -31,5 +31,6 @@ const click=s=>{const b=root.querySelector(s);assert(b,s);b.click();};
    assert.equal(stage,i+1);
   }
  }
+ const saved=w.TrainingEngineer;delete w.TrainingEngineer;w.console.error=()=>{};w.TrainingGames.render(root,{round_id:'qa-missing-file',game:{config:templates[0].config}},()=>{});assert(root.querySelector('.engineer-reload'),'Missing assets must show a recovery control, never an empty question');w.TrainingEngineer=saved;
  console.log('PASS: four production renderers, 21 illustrated missions, cart, numeric HMI, seven two-step alarms, tool-first cleaning, spare selection/removal and live submission payloads');w.close();
 })();
