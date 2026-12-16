@@ -20,16 +20,16 @@ begin
  if before_time is distinct from (select checked_in_at from public.training_attendance where participant_id=pid and day_no=2) then raise exception 'Check-in timestamp changed'; end if;
  perform public.training_final_portal('door_release',s,jsonb_build_object('round_id',rid));
  perform public.training_final_portal('door_close',s,jsonb_build_object('round_id',rid));
- failed:=false; begin perform public.training_final_portal('check_out',s,jsonb_build_object('token',token,'day_no',2)); exception when others then failed:=true; end; if not failed then raise exception 'Checkout before gate'; end if;
  perform public.training_final_portal('attendance_window',s,'{"day_no":2,"mode":"out"}');
- perform public.training_final_portal('check_out',s,jsonb_build_object('token',token,'day_no',2));
- if not exists(select 1 from public.training_attendance where participant_id=pid and day_no=2 and checked_out_at is not null and scoreboard_claimed_at is null) then raise exception 'Separate checkout failed'; end if;
+ failed:=false;begin perform public.training_final_portal('check_out',s,jsonb_build_object('token',token,'day_no',2));exception when others then failed:=true;end; if not failed then raise exception 'Checkout bypass'; end if;
  r:=public.training_final_portal('scoreboard_open',s,'{}');
+ if r->'scoreboard' ? 'rows' then raise exception 'Early trainer ranking'; end if;
  select scoreboard_deadline into deadline_time from public.training_sessions where id=s;
  perform public.training_final_portal('scoreboard_open',s,'{}');
  if deadline_time is distinct from (select scoreboard_deadline from public.training_sessions where id=s) then raise exception 'Window reopened'; end if;
  r:=public.training_final_portal('scoreboard_claim',s,jsonb_build_object('token',token));
  if not (r->'scoreboard'->>'claimed')::boolean then raise exception 'Claim missing'; end if;
+ if not exists(select 1 from public.training_attendance where participant_id=pid and day_no=2 and checked_out_at is not null and scoreboard_claimed_at=checked_out_at) then raise exception 'Scoreboard confirmation failed to record checkout'; end if;
  if r->'scoreboard' ? 'rows' then raise exception 'Final ranking revealed before deadline'; end if;
  select checked_out_at into before_time from public.training_attendance where participant_id=pid and day_no=2;
  perform public.training_final_portal('scoreboard_claim',s,jsonb_build_object('token',token));
@@ -44,8 +44,8 @@ begin
  insert into public.training_attendance(participant_id,session_id,day_no) values(pid,s,2);
  perform public.training_final_portal('scoreboard_claim',s,jsonb_build_object('token',repeat('l',64)));
  if exists(select 1 from public.training_attendance where participant_id=pid and (checked_out_at is not null or scoreboard_claimed_at is not null)) then raise exception 'Late click earned attendance'; end if;
- -- Late checkout must not bypass frozen scoreboard.
- failed:=false;begin perform public.training_final_portal('check_out',s,jsonb_build_object('token',repeat('l',64),'day_no',2));exception when others then failed:=true;end;
+ -- Access to the old checkout path must not bypass the scoreboard window.
+ failed:=false;begin perform public.training_final_portal('check_out',s,jsonb_build_object('token',token,'day_no',2));exception when others then failed:=true;end;
  if not failed then raise exception 'Manual checkout bypass'; end if;
  raise notice 'PASS: manual day2 checkin, immutable timestamps, game gate, 3-minute window, no early reveal, incomplete retained, late claim rejected';
 end $$;
