@@ -107,6 +107,17 @@ window.TrainingAttendance=(()=>{
     y-=20;
    }
   }
+  const final=data.scoreboard?.final&&Array.isArray(data.scoreboard.rows)?data.scoreboard.rows:null;
+  if(final){
+   const cols=[35,82,310,400,460,520,580,655,737];
+   function rankPage(){page=doc.addPage([841.89,595.28]);text('SCOREBOARD AKHIR - REKAP INTERNAL TRAINER',35,555,14,true);text(data.session.title+' | '+data.session.customer,35,533,10);text('Peringkat final setelah jendela konfirmasi 3 menit. Nilai yang belum ada tetap kosong.',35,513,9);y=480;['Posisi','Peserta / Bagian','Kehadiran','Pre','Post','Game','Total','Waktu','Delta'].forEach((v,i)=>text(v,cols[i],y,8,true));y-=20;}
+   const fmt=v=>v==null?'-':Number(v).toLocaleString('id-ID',{maximumFractionDigits:2});
+   const time=ms=>ms==null?'-':Math.floor(ms/60000)+':'+String(Math.floor(ms/1000%60)).padStart(2,'0');
+   rankPage();
+   for(const r of final){const name=lines(r.name+' / '+r.department,218),h=Math.max(1,name.length)*11+13;if(y-h<55)rankPage();
+    text(r.position,cols[0],y);name.forEach((v,i)=>text(v,cols[1],y-i*11));[r.attendance_points,r.pre_score,r.post_score,r.game_count?r.game_score:null,r.total_score].forEach((v,i)=>text(fmt(v),cols[i+2],y));text(time(r.total_ms),cols[7],y);text(fmt(r.improvement),cols[8],y);y-=h;
+   }
+  }
  }
  return {renderParticipant,renderTrainer,afterRegister,canStart,qrParameters,appendReport};
 })();

@@ -151,7 +151,19 @@
       if(y-height<70){newPage();tableHeader();}
       text(i+1,43,y,9);names.forEach((s,j)=>text(s,70,y-j*13,9));deps.forEach((s,j)=>text(s,262,y-j*13,9));const a=score(attempt(p,'pre')),b=score(attempt(p,'post'));text(a==null?'-':format(a),402,y,9);text(b==null?'-':format(b),452,y,9);text(a!=null&&b!=null?format(b-a):'-',502,y,9);y-=height;page.drawLine({start:{x:42,y:y+12},end:{x:553,y:y+12},thickness:.25,color:grey});
     }
-    if(!people.length)paragraph('Belum ada peserta terdaftar.');y-=24;if(y<170)newPage();paragraph('PENGESAHAN',11);text('Trainer / SAE',60,y);text('Perwakilan customer',350,y);y-=65;text('(________________________)',60,y);text('(________________________)',350,y);
+    if(!people.length)paragraph('Belum ada peserta terdaftar.');
+    newPage();paragraph('PERBANDINGAN DURASI ASSESSMENT',11);
+    paragraph('Durasi diambil dari selisih waktu mulai dan kirim hasil pada server. Durasi yang belum tercatat ditampilkan kosong.');
+    const pairedDurations=people.filter(p=>completionSeconds(attempt(p,'pre'))!=null&&completionSeconds(attempt(p,'post'))!=null);
+    paragraph('Pasangan durasi lengkap: '+pairedDurations.length+' peserta.');
+    function durationHeader(){['Nama peserta','Pre-test','Post-test','Perbandingan'].forEach((h,i)=>text(h,[42,267,342,420][i],y,9,true,blue));y-=24;}
+    durationHeader();
+    for(const p of people){
+      const a=completionSeconds(attempt(p,'pre')),b=completionSeconds(attempt(p,'post')),names=wrap(p.name,210,9),comparison=wrap(durationComparison(a,b),125,9),h=Math.max(names.length,comparison.length)*13+12;
+      if(y-h<65){newPage();durationHeader();}
+      names.forEach((t,i)=>text(t,42,y-i*13,9));text(a==null?'-':durationText(a),267,y,9);text(b==null?'-':durationText(b),342,y,9);comparison.forEach((t,i)=>text(t,420,y-i*13,9));y-=h;
+    }
+    y-=24;if(y<170)newPage();paragraph('PENGESAHAN',11);text('Trainer / SAE',60,y);text('Perwakilan customer',350,y);y-=65;text('(________________________)',60,y);text('(________________________)',350,y);
     await TrainingAttendance.appendReport(doc,data,{font,bold,logo});
     doc.getPages().forEach((p,i)=>{p.drawText(`SAE ENERGY | Project ${clean(data.session.project_no)}`,{x:42,y:30,size:8,font,color:grey});p.drawText(`${i+1} / ${doc.getPageCount()}`,{x:p.getWidth()-85,y:30,size:8,font,color:grey});});
     download(await doc.save(),`Laporan_Training_${session}_${new Date().toISOString().slice(0,10)}.pdf`,'application/pdf');
