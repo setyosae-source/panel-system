@@ -14,6 +14,7 @@ window.TrainingAttendance=(()=>{
  async function action(button,fn){button.disabled=true;stateMessage('');try{const result=await fn();if(result)context.onState(result);}catch(e){stateMessage(e.message);}finally{button.disabled=false;}}
  function recordsHTML(p,s){return [1,2].map(n=>{const r=rec(p,n);return `<tr><td>Hari ${n}<small>${esc(date(day(s,n).scheduled_date))}</small></td><td>${esc(stamp(r?.checked_in_at))}</td><td>${esc(stamp(r?.checked_out_at))}</td></tr>`;}).join('');}
  function renderParticipant(data,ctx){
+  window.TrainingExtra?.mount(data,ctx);
   TrainingScoreboard.render(data,ctx);current=data;context=ctx;TrainingDoorprize.participant(data,ctx);const root=$('attendanceParticipant');if(!root)return;
   const s=data.session,active=(data.attempts||[]).some(a=>a.phase===s.phase&&!a.submitted_at);
   root.hidden=!s.attendance_enabled||active;
@@ -34,6 +35,7 @@ window.TrainingAttendance=(()=>{
    action(b,()=>context.api(kind,{token:context.token,day_no:n}));};
  }
  function renderTrainer(data,ctx){
+  window.TrainingExtra?.mount(data,ctx,true);
   TrainingScoreboard.render(data,ctx,true);current=data;context=ctx;TrainingDoorprize.trainer(data,ctx);const root=$('attendanceTrainer');if(!root)return;
   if(!trainerBound){root.innerHTML=`<p class="eyebrow">PELAKSANAAN TRAINING 2 HARI</p><h2>Kehadiran Training</h2><form id="attendanceSettings"><label><input id="attendanceEnabled" type="checkbox"> Aktifkan absensi dua hari</label><div class="attendance-date-grid"><div><label for="attendanceDate1">Tanggal hari pertama</label><input id="attendanceDate1" type="date"></div><div><label for="attendanceDate2">Tanggal hari kedua</label><input id="attendanceDate2" type="date"></div></div><label><input id="requirePostCheckout" type="checkbox" checked> Post-test wajib selesai sebelum absen keluar hari pertama</label><button type="submit">Simpan pengaturan absensi</button></form><div id="attendanceDayControls" class="attendance-day-grid"></div><div class="toolbar"><div><h2>Rekap kepesertaan</h2><p id="attendanceSummary" class="muted"></p></div><button id="closeTrainingEvent">Tutup Kegiatan Training</button></div><div class="table-scroll"><table><thead><tr><th>Nama / Bagian</th><th>H1 Masuk</th><th>H1 Keluar</th><th>H2 Masuk</th><th>H2 Keluar</th><th>Status</th></tr></thead><tbody id="attendanceRows"></tbody></table></div><p class="muted">Penutupan tidak mengisi absensi yang kosong. Data yang belum lengkap tetap ditampilkan sebagai belum lengkap.</p>`;
    $('attendanceSettings').oninput=()=>{$('attendanceSettings').dataset.edited='1';};
@@ -121,4 +123,3 @@ window.TrainingAttendance=(()=>{
  }
  return {renderParticipant,renderTrainer,afterRegister,canStart,qrParameters,appendReport};
 })();
-
