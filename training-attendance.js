@@ -26,9 +26,9 @@ window.TrainingAttendance=(()=>{
   let controls='';
   for(const n of[1,2]){const d=day(s,n),r=rec(data,n);
    if(canCheckIn(s,d)&&!r)controls+=`<button data-att-in="${n}">Absen Masuk Hari ${n}${n===1&&s.phase==='pre'&&!(data.attempts||[]).some(a=>a.phase==='pre'&&a.submitted_at)?' & Mulai Pre-test':''}</button>`;
-   if(n!==2&&!done&&d.checkout_open&&!d.closed_at&&r&&!r.checked_out_at)controls+=`<button data-att-out="${n}">${n===2?'Absen Keluar Hari 2 & Selesaikan Kehadiran':'Absen Keluar Hari 1'}</button>`;
+   if(!done&&d.checkout_open&&!d.closed_at&&r&&!r.checked_out_at&&(n!==2||!data.scoreboard?.final))controls+=`<button data-att-out="${n}">${n===2?'Absen Keluar Hari 2 & Selesaikan Kehadiran':'Absen Keluar Hari 1'}</button>`;
   }
-  root.innerHTML=`<p class="eyebrow">ABSENSI & KEPESERTAAN</p><div class="toolbar"><h2>Kehadiran training dua hari</h2><span class="badge">${esc(summary.status||'Belum lengkap')}</span></div><div class="table-scroll"><table><thead><tr><th>Hari / Jadwal</th><th>Absen masuk</th><th>Absen keluar</th></tr></thead><tbody>${recordsHTML(data,s)}</tbody></table></div><div class="attendance-actions">${controls}<button class="secondary" id="personalParticipation">Unduh laporan kepesertaan</button></div><p class="muted">${done?'Kegiatan ditutup trainer pada '+esc(stamp(done))+'.':controls?'Pilih tombol absensi.':day(s,2).closed_at?'Absensi hari kedua sudah ditutup trainer.':rec(data,2)&&!rec(data,2).checked_out_at?'Menunggu hasil scoreboard.':'Menunggu trainer membuka absensi berikutnya.'}${summary.date_mismatch?' Tanggal absensi berbeda dari jadwal dan perlu diverifikasi trainer.':''}</p>`;
+  root.innerHTML=`<p class="eyebrow">ABSENSI & KEPESERTAAN</p><div class="toolbar"><h2>Kehadiran training dua hari</h2><span class="badge">${esc(summary.status||'Belum lengkap')}</span></div><div class="table-scroll"><table><thead><tr><th>Hari / Jadwal</th><th>Absen masuk</th><th>Absen keluar</th></tr></thead><tbody>${recordsHTML(data,s)}</tbody></table></div><div class="attendance-actions">${controls}<button class="secondary" id="personalParticipation">Unduh laporan kepesertaan</button></div><p class="muted">${done?'Kegiatan ditutup trainer pada '+esc(stamp(done))+'.':controls?'Pilih tombol absensi.':day(s,2).closed_at?'Absensi hari kedua sudah ditutup trainer.':rec(data,2)&&!rec(data,2).checked_out_at?'Menunggu trainer membuka absen keluar Hari 2.':'Menunggu trainer membuka absensi berikutnya.'}${summary.date_mismatch?' Tanggal absensi berbeda dari jadwal dan perlu diverifikasi trainer.':''}</p>`;
   root.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='personalParticipation'){action(b,personalPDF);return;}const n=Number(b.dataset.attIn||b.dataset.attOut);if(!n)return;const kind=b.dataset.attIn?'check_in':'check_out';
    if(kind==='check_out'&&!confirm(n===2?'Catat absen keluar dan selesaikan kehadiran hari kedua?':'Catat absen keluar hari pertama?'))return;
    action(b,()=>context.api(kind,{token:context.token,day_no:n}));};
@@ -47,11 +47,12 @@ window.TrainingAttendance=(()=>{
   }
   const s=data.session,form=$('attendanceSettings');
   form.hidden=true;$('closeTrainingEvent').hidden=true;if(!form.dataset.edited&&!form.contains(document.activeElement)){$('attendanceEnabled').checked=!!s.attendance_enabled;$('attendanceDate1').value=day(s,1).scheduled_date||'';$('attendanceDate2').value=day(s,2).scheduled_date||'';$('requirePostCheckout').checked=s.require_post_for_checkout!==false;}
-  $('attendanceDayControls').innerHTML=[1].map(n=>{const d=day(s,n);return `<section class="attendance-day"><strong>Hari ${n} · ${esc(date(d.scheduled_date))}</strong><p class="muted">${d.closed_at?'Absensi hari ini ditutup':d.checkin_open?'Absen masuk dibuka':d.checkout_open?'Absen keluar dibuka':'Belum dibuka'}</p><div class="attendance-actions"><button data-att-day="${n}" data-att-mode="in" ${!s.attendance_enabled||s.attendance_closed_at?'disabled':''}>Buka masuk</button><button data-att-day="${n}" data-att-mode="out" ${!s.attendance_enabled||s.attendance_closed_at?'disabled':''}>Buka keluar</button><button class="secondary" data-att-day="${n}" data-att-mode="closed" ${!s.attendance_enabled||s.attendance_closed_at?'disabled':''}>Tutup hari ${n}</button></div></section>`;}).join('');
-  $('attendanceDayControls').hidden=(s.days||[]).some(d=>d.day_no===2&&d.self_checkin)||!!data.scoreboard?.opened_at;
+  $('attendanceDayControls').innerHTML=[2].map(n=>{const d=day(s,n),locked=!!data.scoreboard?.opened_at,disabled=!s.attendance_enabled||!!s.attendance_closed_at||!!d.closed_at||locked;return `<section class="attendance-day"><strong>Hari ${n} · ${esc(date(d.scheduled_date))}</strong><p class="muted">${d.closed_at?'Absensi ditutup':d.checkout_open?'Absen keluar dibuka':d.self_checkin||d.checkin_open?'Absen masuk dibuka':'Belum dibuka'}</p><div class="attendance-actions"><button data-att-day="${n}" data-att-mode="out" ${disabled||d.checkout_open?'disabled':''}>${d.checkout_open?'Absen keluar dibuka':'Buka keluar'}</button></div></section>`;}).join('');
+  $('attendanceDayControls').hidden=!s.attendance_enabled;
   const people=data.participants||[],complete=people.filter(p=>p.attendance?.complete).length;
   $('attendanceSummary').textContent=`${complete} dari ${people.length} peserta memiliki empat catatan absensi dan pre/post-test lengkap. Game / door prize bersifat opsional.${s.attendance_closed_at?' Kegiatan ditutup pada '+stamp(s.attendance_closed_at)+'.':''}`;
-  $('closeTrainingEvent').disabled=!s.attendance_enabled||!!s.attendance_closed_at;
+  $('closeTrainingEvent').hidden=!data.scoreboard?.final||!!s.attendance_closed_at;
+  $('closeTrainingEvent').disabled=!s.attendance_enabled||!!s.attendance_closed_at||!data.scoreboard?.final;
   $('attendanceRows').innerHTML=people.length?people.map(p=>`<tr><td>${esc(p.name)}<small>${esc(p.department)}</small></td>${[1,2].map(n=>`<td>${esc(stamp(rec(p,n)?.checked_in_at))}</td><td>${esc(stamp(rec(p,n)?.checked_out_at))}</td>`).join('')}<td>${esc(p.attendance?.status||'Belum lengkap')}</td></tr>`).join(''):'<tr><td colspan="6">Belum ada peserta.</td></tr>';
   if($('attendanceQrOptions'))$('attendanceQrOptions').hidden=!s.attendance_enabled;
  }
@@ -61,7 +62,7 @@ window.TrainingAttendance=(()=>{
   const d=(data.session.days||[]).find(d=>d.day_no!==2&&canCheckIn(data.session,d)&&(!requested||d.day_no===requested));
   return d?ctx.api('check_in',{token:ctx.token,day_no:d.day_no}):data;
  }
- function qrParameters(url,data){if(data.session.attendance_enabled&&$('attendanceQrDay')){url.searchParams.set('day',$('attendanceQrDay').value);url.searchParams.set('attendance',$('attendanceQrAction').value);}return url;}
+ function qrParameters(url,data){if(data.session.attendance_enabled&&$('attendanceQrDay')){url.searchParams.set('day',$('attendanceQrDay').value);url.searchParams.set('attendance',day(data.session,2).checkout_open?'out':'in');}return url;}
  function save(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}
  const clean=t=>String(t??'').replace(/[\u2013\u2014]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');
  async function personalPDF(){

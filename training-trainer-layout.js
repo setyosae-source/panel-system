@@ -17,13 +17,16 @@ window.TrainingTrainerLayout=(()=>{
   const att=$('attendanceTrainer');
   if(att){
    att.querySelector('.eyebrow').textContent='KEHADIRAN HARI KEDUA';att.querySelector('h2').textContent='Kehadiran Peserta';
-   $('attendanceSettings').hidden=true;$('attendanceDayControls').hidden=true;$('closeTrainingEvent').hidden=true;
+   $('attendanceSettings').hidden=true;
+   $('attendanceDayControls').hidden=!data.session.attendance_enabled;
+   $('closeTrainingEvent').hidden=!data.scoreboard?.final||!!data.session.attendance_closed_at;
    $('attendanceSummary').textContent=`${checked.length} masuk · ${finished.length} selesai`;
    att.querySelector('thead').innerHTML='<tr><th>Nama / Bagian</th><th>Masuk</th><th>Selesai</th><th>Status</th></tr>';
    $('attendanceRows').innerHTML=people.map(p=>{const r=record(p,2);return `<tr><td>${esc(p.name)}<small>${esc(p.department)}</small></td><td>${stamp(r?.checked_in_at)}</td><td>${stamp(r?.checked_out_at)}</td><td>${r?.checked_out_at?'Selesai':r?'Hadir':'Belum masuk'}</td></tr>`;}).join('')||'<tr><td colspan="4">Belum ada peserta.</td></tr>';
    att.querySelector(':scope > p:last-child:not(.eyebrow)')?.setAttribute('hidden','');
   }
   $('day1AttendanceRows').innerHTML=people.map(p=>{const r=record(p,1);return `<tr><td>${esc(p.name)}<small>${esc(p.department)}</small></td><td>${stamp(r?.checked_in_at)}</td><td>${stamp(r?.checked_out_at)}</td></tr>`;}).join('')||'<tr><td colspan="3">Belum ada peserta.</td></tr>';
+  const qrHeading=$('day2QrMount')?.querySelector('h2');if(qrHeading)qrHeading.textContent=day?.checkout_open?'Absen Keluar Hari 2':'Absen Masuk Hari 2';
   const game=$('doorprizeTrainer');
   if(game){
    game.querySelector('h2').textContent='Game Hari Kedua';game.querySelector('.eyebrow').textContent='GAME & LIVE RESULT';

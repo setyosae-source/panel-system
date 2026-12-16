@@ -6,5 +6,5 @@ w.TrainingScoreboard.render(data,ctx);const root=w.document.getElementById('fina
 data.scoreboard={locked:false,deadline:new Date(Date.now()+180000).toISOString()};w.TrainingScoreboard.render(data,ctx);assert(!root.hidden);assert(root.querySelector('#claimScoreboard'));assert(!root.querySelector('table'));
 data.scoreboard={locked:true};w.TrainingScoreboard.render(data,ctx);assert(root.hidden);assert.equal(root.textContent,'');
 delete data.scoreboard;w.TrainingScoreboard.render(data,ctx);assert(root.hidden);
-data.scoreboard={locked:true,rows:[]};w.TrainingScoreboard.render(data,ctx,true);assert(!w.document.getElementById('finalScoreboardTrainer').hidden);assert(w.document.getElementById('calculateScoreboard'));
+data.scoreboard={locked:true,rows:[]};w.TrainingScoreboard.render(data,ctx,true);assert(!w.document.getElementById('finalScoreboardTrainer').hidden);assert(w.document.getElementById('calculateScoreboard'));assert(!w.document.querySelector('#finalScoreboardTrainer table'),'No trainer ranking before final');
 console.log('PASS: participant scoreboard fully absent while locked; claim appears only when opened; trainer retains controls');w.close();
