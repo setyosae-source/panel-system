@@ -4,6 +4,7 @@ declare pid uuid;hash text;v jsonb;ans jsonb;before_original jsonb;after_origina
 begin
  before_original:=public.training_final_ranking('skpi-i7267');
  insert into public.training_sessions(id,title,customer,project_no) values('qa-extra-rollback','QA','QA','QA');
+ update public.training_sessions set phase='finished',attendance_closed_at=now() where id='qa-extra-rollback';
  update public.training_extra_tests set session_id='qa-extra-rollback' where id='closing-20261216';
  hash:=encode(extensions.digest(repeat('qa-extra-token',4),'sha256'),'hex');
  insert into public.training_participants(session_id,name,department,token_hash) values('qa-extra-rollback','QA rollback only','QA',hash) returning id into pid;
