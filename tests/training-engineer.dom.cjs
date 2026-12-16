@@ -1,7 +1,7 @@
 const {JSDOM}=require('jsdom'),fs=require('fs'),path=require('path'),assert=require('assert');
 const base=path.join(__dirname,'..'),templates=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','training-engineer.json'),'utf8'));
 const dom=new JSDOM('<div id="root"></div>',{url:'https://sae-energy.site/training.html',runScripts:'outside-only'}),w=dom.window,root=w.document.getElementById('root');w.TrainingGameArt={icon:()=>''};
-for(const n of ['training-engineer.js','training-games.js'])w.eval(fs.readFileSync(path.join(base,n),'utf8'));
+for(const n of ['training-engineer-art.js','training-engineer.js','training-games.js'])w.eval(fs.readFileSync(path.join(base,n),'utf8'));
 const tick=()=>new Promise(r=>setImmediate(r)),animation=()=>new Promise(r=>setTimeout(r,550));let totalMoves=0;
 const click=s=>{const b=root.querySelector(s);assert(b,s);b.click();};
 (async()=>{
