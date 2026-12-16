@@ -11,7 +11,11 @@ async function check(){click('.safety-check');await new Promise(r=>setImmediate(
  for(const id of content.solution.stages[0])click(`[data-hazard="${id}"]`);assert(root.querySelector('.safety-counter').textContent.includes('4 / 4'));assert.equal(root.querySelectorAll('.safety-found-marks circle').length,4);await check();
  assert.equal(root.querySelectorAll('.safety-option').length,7);for(const id of content.solution.stages[1])click(`[data-pick="${id}"]`);await check();
  assert(root.querySelector('.safety-scenario').textContent.includes('Pekerjaan belum dimulai'));
- for(const id of content.solution.stages[2])click(`[data-add="${id}"]`);assert.equal(root.querySelectorAll('[data-remove]').length,5);await check();
+ assert(root.textContent.includes('Pilih hanya 2 kondisi'));
+ assert.equal(root.querySelectorAll('.safety-review .safety-option').length,5);
+ for(const id of content.solution.stages[2])click(`[data-pick="${id}"]`);
+ assert(root.querySelector('.safety-counter').textContent.includes('2 / 2 kondisi'));
+ await check();
  click('[data-pick="stop"]');await check();click('[data-pick="evacuate"]');await check();assert.equal(moves.length,5);
  // Server progress survives a refreshed UI without trusting a client stage.
  progress={stage:3};stage=3;root.dataset.safety='';render();assert(root.textContent.includes('Amankah Disentuh'));assert(!root.querySelector('[data-hazard]'));
@@ -21,5 +25,11 @@ async function check(){click('.safety-check');await new Promise(r=>setImmediate(
  click('[data-pick="touch"]');assert.equal(picked.getAttribute('aria-pressed'),'false');assert.equal(root.querySelector('[data-pick="touch"]').getAttribute('aria-pressed'),'true');
  // Standard games still dispatch through the original renderer.
  const old=w.document.createElement('div');w.document.body.append(old);w.TrainingGames.render(old,{round_id:'qa-legacy',question:'Urutan',game:{config:{kind:'power_path',length:2,nodes:[{id:'battery',label:'Baterai'},{id:'inverter',label:'Inverter'}]},progress:{}}},async()=>{});assert(old.querySelector('.game-path'));
- console.log('PASS: five interactive safety stages, APD, ordering, choices, server-stage resume, legacy game compatibility');w.close();
+ const oldConfig=JSON.parse(JSON.stringify(content.config));oldConfig.stages[2]={type:'order',label:'Old ordering',prompt:'Old',items:[{id:'scope',label:'Pahami pekerjaan'},{id:'risk',label:'Identifikasi bahaya'}]};
+ let changedMove;const changedSend=async move=>{changedMove=move;};
+ w.TrainingSafetyGame.render(root,{round_id:'qa-changed-question',game:{config:oldConfig,progress:{stage:2}}},changedSend);click('[data-add="scope"]');
+ w.TrainingSafetyGame.render(root,{round_id:'qa-changed-question',game:{config:content.config,progress:{stage:2}}},changedSend);
+ assert(root.querySelector('.safety-review'));assert(root.querySelector('.safety-counter').textContent.includes('0 / 2'));
+ for(const id of content.solution.stages[2])click(`[data-pick="${id}"]`);click('.safety-check');await new Promise(r=>setImmediate(r));assert.deepEqual(JSON.parse(JSON.stringify(changedMove.value)),content.solution.stages[2]);
+ console.log('PASS: five interactive safety stages, APD, clear hazard review, choices, server-stage resume, legacy game compatibility');w.close();
 })();

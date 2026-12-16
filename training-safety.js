@@ -7,24 +7,24 @@ window.TrainingSafetyGame=(()=>{
   const c=q.game.config,progress=q.game.progress||{},stage=Number(progress.stage||0),task=c.stages[stage];
   if(!task){root.innerHTML='<div class="safety-game"><h3>✓ Misi Safety Selesai</h3></div>';return;}
   let m=states.get(q.round_id);if(!m){m={stage:-1,value:null};states.set(q.round_id,m);}m.send=send;
-  if(m.stage!==stage){m.stage=stage;m.value=task.type==='choice'?'':[];m.busy=false;}
-  const signature=q.round_id+':'+stage+':'+JSON.stringify([task.label,task.scenario,task.prompt]);
+  const taskSignature=JSON.stringify([task.type,task.presentation,task.items?.map(x=>x.id)]);if(m.stage!==stage||m.taskSignature!==taskSignature){m.taskSignature=taskSignature;m.stage=stage;m.value=task.type==='choice'?'':[];m.busy=false;}
+  const signature=q.round_id+':'+stage+':'+JSON.stringify([task.label,task.scenario,task.prompt])+':'+taskSignature;
   if(root.dataset.safety===signature){feedback();return;}
   root.dataset.safety=signature;root.classList.add('safety-host');
-  root.innerHTML=`<section class="safety-game"><div class="safety-top"><div><p>SAE ENERGY · SAFETY MISSION</p><h3>${esc(task.label)}</h3></div><span class="safety-emblem">🛡️</span></div><div class="safety-progress">${c.stages.map((_,i)=>`<span class="${i<stage?'done':i===stage?'active':''}"></span>`).join('')}</div>${task.scenario?`<div class="safety-scenario"><strong>Situasi</strong><p>${esc(task.scenario)}</p></div>`:''}<p>${esc(task.prompt)}</p><div class="safety-play"></div><p class="safety-counter"></p><button type="button" class="safety-check">${task.type==='find'?'Periksa Area':'Periksa & Lanjutkan'}</button><p class="safety-feedback" role="status"></p><small class="safety-note">Simulasi umum · Pekerjaan nyata mengikuti SOP lokasi.</small></section>`;
+  root.innerHTML=`<section class="safety-game"><div class="safety-top"><div><p>SAE ENERGY · SAFETY MISSION</p><h3>${esc(task.label)}</h3></div><span class="safety-emblem">🛡️</span></div><div class="safety-progress">${c.stages.map((_,i)=>`<span class="${i<stage?'done':i===stage?'active':''}"></span>`).join('')}</div>${task.scenario?`<div class="safety-scenario"><strong>Situasi</strong><p>${esc(task.scenario)}</p></div>`:''}<p>${esc(task.prompt)}</p><div class="safety-play"></div><p class="safety-counter"></p><button type="button" class="safety-check">${task.presentation==='review'?'Periksa kondisi pilihan':task.type==='find'?'Periksa Area':'Periksa & Lanjutkan'}</button><p class="safety-feedback" role="status"></p><small class="safety-note">Simulasi umum · Pekerjaan nyata mengikuti SOP lokasi.</small></section>`;
   const area=root.querySelector('.safety-play');
   function feedback(){const node=root.querySelector('.safety-feedback');if(node)node.textContent=[progress.feedback,(q.game.penalty_ms||0)?`Penalti ${q.game.penalty_ms/1000} detik`:null].filter(Boolean).join(' · ');}
   function selected(){
    root.querySelectorAll('[data-pick]').forEach(b=>{const on=Array.isArray(m.value)?m.value.includes(b.dataset.pick):m.value===b.dataset.pick;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));});
    root.querySelectorAll('[data-hazard]').forEach(b=>{const found=m.value.includes(b.dataset.hazard);b.classList.toggle('found',found);b.setAttribute('aria-pressed',String(found));});
    const marks=root.querySelector('.safety-found-marks');if(marks){const coords={wet:[115,294],cable:[300,300],exit:[500,205],lead:[80,185]};marks.innerHTML=m.value.filter(id=>coords[id]).map(id=>{const [x,y]=coords[id];return `<g transform="translate(${x} ${y})"><circle r="20" fill="#0b9d7e" stroke="#d7fff0" stroke-width="3"/><text text-anchor="middle" y="9" fill="white" font-size="29" font-weight="bold">✓</text></g>`;}).join('');}
-   root.querySelector('.safety-counter').textContent=task.type==='find'?`${m.value.length} / ${task.count} ditemukan`:task.type==='select'?`${m.value.length} APD dipilih`:task.type==='choice'&&m.value?'✓ Pilihan dicatat':'';
+   root.querySelector('.safety-counter').textContent=task.type==='find'?`${m.value.length} / ${task.count} ditemukan`:task.type==='select'?task.presentation==='review'?`${m.value.length} / ${task.count} kondisi ditandai untuk diperbaiki`:`${m.value.length} APD dipilih`:task.type==='choice'&&m.value?'✓ Pilihan dicatat':'';
   }
   function toggle(id){if(m.busy)return;m.value=m.value.includes(id)?m.value.filter(x=>x!==id):[...m.value,id];selected();}
   if(task.type==='find'){
    area.innerHTML=scene();area.querySelectorAll('[data-hazard]').forEach(b=>{const pick=()=>{if(!m.busy&&!m.value.includes(b.dataset.hazard)){m.value.push(b.dataset.hazard);selected();}};b.onclick=pick;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}};});
   }else if(task.type==='select'){
-   area.innerHTML=`<div class="safety-options">${task.items.map(item=>`<button class="safety-option" type="button" data-pick="${esc(item.id)}" aria-pressed="false">${ppe(item)}${esc(item.label)}</button>`).join('')}</div>`;area.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>toggle(b.dataset.pick));
+   area.innerHTML=`<div class="${task.presentation==='review'?'safety-choices safety-review':'safety-options'}">${task.items.map(item=>`<button class="safety-option" type="button" data-pick="${esc(item.id)}" aria-pressed="false">${task.presentation==='review'?'':ppe(item)}${esc(item.label)}</button>`).join('')}</div>`;area.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>toggle(b.dataset.pick));
   }else if(task.type==='order'){
    area.innerHTML='<div class="safety-order"></div><div class="safety-order-pool"></div>';
    function order(){const chosen=area.querySelector('.safety-order'),pool=area.querySelector('.safety-order-pool');chosen.innerHTML=m.value.map((id,i)=>`<button type="button" data-remove="${esc(id)}">${i+1}. ${esc(task.items.find(x=>x.id===id).label)} ×</button>`).join('');pool.innerHTML=task.items.filter(x=>!m.value.includes(x.id)).map(x=>`<button type="button" class="safety-option" data-add="${esc(x.id)}">${esc(x.label)}</button>`).join('');chosen.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(m.busy)return;m.value=m.value.filter(x=>x!==b.dataset.remove);order();});pool.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{if(m.busy)return;m.value.push(b.dataset.add);order();});}order();
@@ -36,4 +36,5 @@ window.TrainingSafetyGame=(()=>{
  }
  return {render};
 })();
+
 

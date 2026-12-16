@@ -7,3 +7,6 @@
 #doorprizeParticipant .safety-game button.safety-option.selected,.safety-game button.safety-option.selected{background:#073c56!important;color:#fff!important;border:3px solid #61edf0!important;box-shadow:0 0 0 3px #32dce633,inset 0 0 18px #23bed522!important;transform:translateY(-2px)}
 .safety-game button.safety-option.selected::after{content:'✓ DIPILIH';display:block;width:max-content;max-width:100%;margin:10px auto 0;padding:5px 10px;border-radius:20px;background:#71edf0;color:#073045;font-size:12px;font-weight:900;letter-spacing:.04em}
 .safety-game button:not(:disabled):active{transform:scale(.97)}.safety-game button:focus-visible{outline:3px solid #70eff1;outline-offset:3px}.safety-scene .safety-found-marks{pointer-events:none}.safety-game button:disabled{opacity:.65}
+
+
+.safety-game .safety-review button.safety-option{text-align:left;min-height:68px;font-size:15px;line-height:1.5;padding:16px}.safety-review .safety-option.selected::after{margin-left:0}
